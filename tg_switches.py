@@ -27,6 +27,12 @@ REGISTRY = [
     ("TG_CONFIRM_STOCK", "🏦 💎✅ ELITE CONFIRMED ENTRY · stocks", "elite_confirm", "🎮 demo stream · a stock card with stock numbers only"),
     ("TG_STAR_STOCK", "🏦 ⭐ ELITE STAR, every fire · stocks", "elite_star", "🎮 demo stream · no gate on stocks; the 1H verdict and GO fast / late reply in its thread"),
     ("TG_CONV_REVIVAL", "🏦 💎⚡ CONVICTION REVIVAL · stocks", "go_revived", "🎮 demo stream (GO revived) · entered at the GO"),
+    # 💎⚡🔻 2026-11-29 (user: "just do this for stocks please, I just want to check we will mute it … seperately for
+    # both longs and shorts"): the conviction revival dip bell, stocks only, one switch a side
+    ("TG_REVIVAL_DIP_LONG", "🏦 💎⚡🔻 REVIVAL DIP, LONGS · stocks", "revival_dip:long",
+     "on trial: a conviction revival long that falls a quarter of the way to its stop, a second and cheaper entry · replay 80% / +0.48R (5) since the stop change, 48% / −0.09R (23) before"),
+    ("TG_REVIVAL_DIP_SHORT", "🏦 💎⚡🔺 REVIVAL DIP, SHORTS · stocks", "revival_dip:short",
+     "on trial: a conviction revival short that rises a quarter of the way to its stop, a second and higher entry · replay 100% / +1.01R (15) since the stop change, 54% / +0.13R (11) before"),
     (None, "🪙 ⭐ ELITE STAR, gated · coins", "elite_star:gated", "rings when the star passes its four-rule read, and every star 13–17 PKT with a caution line; replies in its thread"),
     ("TG_AGRADE", "🪙 💎🏆 ELITE A-GRADE · coins", "elite_agrade", "muted on 23 Nov on his word; it keeps recording"),
     ("TG_LEG2_PRIME", "🪙 🔥🥇 SECOND LEG × PRIME · coins", "leg2_prime", ""),
@@ -182,6 +188,16 @@ def records(con, now: float | None = None, days: float = 14.0) -> dict:
                 "AND tier IN ('apex_v2','tok:apex_v2') AND upper(side)=?", (sd,)):
             sh[tier].append((c, r))
         a, k = sh["apex_v2"], sh["tok:apex_v2"]
+        out[key] = {"all": _cell([r for _, r in a]), "recent": _cell([r for c, r in a if (c or 0) >= cut]),
+                    "tok": _cell([r for _, r in k]), "tok_recent": _cell([r for c, r in k if (c or 0) >= cut])}
+    # 💎⚡🔻 REVIVAL DIP, LONGS / SHORTS (stocks, 2026-11-29) = the bell's own tier cut to one side's seats
+    for sd, key in (("LONG", "revival_dip:long"), ("SHORT", "revival_dip:short")):
+        sh = {"revival_dip": [], "tok:revival_dip": []}
+        for tier, c, r in con.execute(
+                "SELECT tier, closed_at, pnl_r FROM shadow_trades WHERE status='CLOSED' AND pnl_r IS NOT NULL "
+                "AND tier IN ('revival_dip','tok:revival_dip') AND upper(side)=?", (sd,)):
+            sh[tier].append((c, r))
+        a, k = sh["revival_dip"], sh["tok:revival_dip"]
         out[key] = {"all": _cell([r for _, r in a]), "recent": _cell([r for c, r in a if (c or 0) >= cut]),
                     "tok": _cell([r for _, r in k]), "tok_recent": _cell([r for c, r in k if (c or 0) >= cut])}
     return out

@@ -39,17 +39,18 @@ LABEL = {"elite_star": "⭐ ELITE STAR", "elite_agrade": "💎🏆 A-GRADE", "el
          "leg2_prime": "🔥🥇 SECOND LEG × PRIME", "prime_trig": "💥🥇 PRIME × STRONG TRIGGER",
          "star_takenow": "⭐✅🔥 STAR × TAKE NOW HOT", "confirm_star": "💎✅⭐ CONFIRMED after a GATED STAR",
          "apex_v2_short": "🏆🔻 APEX V2 SHORT", "apex_v2_long": "🏆🔺 APEX V2 LONG", "conv_revival": "💎⚡ CONVICTION REVIVAL",
-         "kr_premium": "⚡🔮 KR-STRONG PREMIUM"}
+         "kr_premium": "⚡🔮 KR-STRONG PREMIUM", "revival_dip": "💎⚡🔻 REVIVAL DIP"}
 # 🏦 TP1 HIT ping: only for bells that rang, and for every bell on the roster (user 2026-11-17, after the first
 # build left three out: "add tp1 ones to the ones that rings so add it"). The log holds rung bells only, so a muted
 # bell can never ping. Remove a key to silence its ping.
 TP1_PING = frozenset({"elite_star", "elite_agrade", "elite_confirm", "leg2_prime", "prime_trig", "confirm_star",
-                      "kr_premium", "apex_v2_short", "apex_v2_long", "conv_revival", "star_takenow"})
+                      "kr_premium", "apex_v2_short", "apex_v2_long", "conv_revival", "star_takenow", "revival_dip"})
 # the desk tier whose stock seats a bell's stock line reads
 STOCK_TIER = {"elite_star": "elite_star", "elite_confirm": "elite_confirm", "conv_revival": "go_revived",
-              "star_go": "star_go_chase"}
+              "star_go": "star_go_chase", "revival_dip": "revival_dip"}
 STOCK_LABEL = {"elite_star": "⭐ stars, every fire", "elite_confirm": "💎✅ confirmed entries",
-               "go_revived": "💎⚡ revivals entered at the GO", "star_go_chase": "⭐⚡ fast star GOs entered at the GO"}
+               "go_revived": "💎⚡ revivals entered at the GO", "star_go_chase": "⭐⚡ fast star GOs entered at the GO",
+               "revival_dip": "💎⚡🔻 revival dip entries"}
 STOCK_TTL = 1800.0
 _STOCK_CACHE: dict = {}
 # the two crypto marks' records and the new cards' all-hours lines (16 Nov ledger, desk booking, in-sample)
@@ -304,6 +305,55 @@ def with_record(text: str, sig: dict, key, now: float | None = None) -> str:
         return (text + "\n" + ba) if ba else text
     except Exception:
         return text
+
+
+# ───────── 🏦 the conviction revival DIP bell (stocks only, longs and shorts apart) ─────────
+# User 2026-11-29, after the dip study: "just do this for stocks please, I just want to check we will mute it. Just
+# have this for stocks only but make sure you have this seperately for both longs and shorts" · "by dips i meant both
+# ways". A conviction revival on a tokenized stock rang at its GO price; within 24 hours, before TP1, price moved a
+# quarter of the way from that price to the plan's stop (down for a long, up for a short). The bell offers a second
+# entry at the live price with the revival's own stop and TP1. Its desk tier is tok:revival_dip, so the card's live
+# record is this bell's own, by side. The replay numbers are fixed text from the 29 Nov study (15m candles, entry at
+# the close of the candle that touched the level): not live, not proof; the worker looks about every ten minutes.
+REVIVAL_DIP_REPLAY = {
+    "LONG": "replay on candles, before this bell existed: 80% / +0.48R (5, thin) since the stop change · 48% / −0.09R (23) before it",
+    "SHORT": "replay on candles, before this bell existed: 100% / +1.01R (15) since the stop change · 54% / +0.13R (11) before it"}
+
+
+def revival_dip_line(side, now: float | None = None) -> str:
+    """'📊 this bell, stock longs, live: 🟢 80% / +0.48R (5, thin) · 21–01 PKT 🟢 100% (2, thin)': the bell's own closed
+    desk seats for this side (tok:revival_dip), with this window's cell when it has a trade. '' on error."""
+    try:
+        now = time.time() if now is None else float(now)
+        sd = str(side or "").upper()
+        who = {"LONG": "longs", "SHORT": "shorts"}.get(sd, "both sides")
+        mine = [(o, r) for s, o, r in _stock_rows("revival_dip", now) if s == sd]
+        c = _cell(r for _, r in mine)
+        if not c:
+            return f"📊 this bell, stock {who}, live: ⚪ no closed trade yet"
+        win = tg_cells.window_of(now)
+        wc = _cell(r for o, r in mine if tg_cells.window_of(o) == win)
+        return (f"📊 this bell, stock {who}, live: {_ba_light(c)} {_rec(c)}"
+                + (f" · {win} PKT {_ba_light(wc)} {_recw(wc)}" if wc else ""))
+    except Exception:
+        return ""
+
+
+def revival_dip_card(w: dict, px, now: float) -> str:
+    """💎⚡🔻 REVIVAL DIP (a long) / 💎⚡🔺 (a short): see the block comment above. w = the worker's watch entry
+    (symbol, base, side, buzz, stop, tp1, tp2, armed_at)."""
+    side = str(w.get("side") or "").upper()
+    lng = side == "LONG"
+    buzz, e = float(w["buzz"]), float(px)
+    off = abs(e - buzz) / buzz * 100.0
+    return _join([f"{'💎⚡🔻' if lng else '💎⚡🔺'} *REVIVAL DIP · STOCK — {_base(w)} {side} · {_hm(now)} PKT*",
+                  f"the conviction revival rang at `{buzz:g}` ({_hm(w.get('armed_at') or now)} PKT) · price is now {off:.1f}% "
+                  f"{'under' if lng else 'over'} it: a {'cheaper' if lng else 'higher'} entry for the {'long' if lng else 'short'}, "
+                  f"same stop and TP1",
+                  _plan(e, w["stop"], w["tp1"], w.get("tp2")),
+                  revival_dip_line(side, now),
+                  "🧪 " + REVIVAL_DIP_REPLAY.get(side, ""),
+                  us_session(now)])
 
 
 def demo_light(src, symbol, side, ts, now: float | None = None):

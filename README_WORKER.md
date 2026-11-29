@@ -925,3 +925,28 @@ should have 85-100% tp1 hit rule all bank".
   40% / −0.14R (5). The real-money executor is untouched (`GEN10_ENTRY_HOLD = True`).
 - Guards: `.demo_gen23_test.py` (72), `.demo_fast_test.py` (48), `.bstock_restore_test.py`, `.tg_roster_test.py`.
   Revert: GEN 22 is at 00fa0af.
+
+## 💎⚡🔻 CONVICTION REVIVAL DIP BELL · STOCKS ONLY (2026-11-29) — `agent_worker._rev_dip_arm` / `_rev_dip_tick`, `tg_roster.revival_dip_card`
+
+User, after the dip study: "just do this for stocks please, I just want to check we will mute it. Just have this for
+stocks only but make sure you have this seperately for both longs and shorts" · "by dips i meant both ways".
+
+- **What rings.** A conviction revival on a tokenized stock rings as before at its GO price. From then the name is
+  watched for 24 hours (`_REV_DIP_WATCH`, saved in `.ego_watch.json` under `rev_dip`). If the live price moves
+  `REV_DIP_FRAC` (a quarter) of the way from the GO price to the plan's stop — down for a long, up for a short — before
+  it reaches TP1 or the stop, a second entry is recorded at the live price with the revival's own stop and TP1, and
+  the bell rings: 💎⚡🔻 REVIVAL DIP for a long, 💎⚡🔺 for a short. One dip bell a revival.
+- **Longs and shorts apart.** `TG_REVIVAL_DIP_LONG` and `TG_REVIVAL_DIP_SHORT`, both on the Telegram Bells page
+  (`tg_switches.REGISTRY`, record keys `revival_dip:long` / `revival_dip:short`). A muted side keeps recording.
+- **Records.** Signals stream `revival_dip`, desk tier `tok:revival_dip` (the stop rule's 15m stop like every desk
+  seat). The card prints this side's live record (`tg_roster.revival_dip_line`) and, marked as replay, the study's
+  numbers for that side. The 🏦 TP1 HIT ping follows the bell (`TP1_PING`).
+- **Not touched.** Coins and star revivals are never watched. The demo does not trade it (`DEMO_FEED_*` unchanged).
+  The conviction revival bell itself is unchanged. Off entirely: `REV_DIP_ON = False`.
+- **MEASURED, told to him first** (29 Nov ledger, 530 non-star revivals, 15m candles, entry at the close of the
+  candle that touched the level): stocks since the stop change 95% / +0.88R (20) — longs 80% / +0.48R (5), shorts
+  100% / +1.01R (15) — while the revival bell itself was 96% / +0.52R (46); before the change 50% / −0.02R (34).
+  A revival that never dips wins 95–96%; one that dips won 50% on stocks before the change. Coins 58% / +0.09R (81)
+  after, 43% / −0.12R (175) before: not built. The live bell differs from the replay: the worker looks once a cycle
+  (about ten minutes) at the live price, so a wick between two looks is not seen.
+- Guard: `.revival_dip_test.py` (39). Roster guard updated (TP1 ping set, defaults, call-site counts).

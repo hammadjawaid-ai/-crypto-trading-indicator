@@ -730,6 +730,22 @@ def _golive_gate(ew, btc=None):
 # 🧵 thread memory: (symbol, side) -> {ts, ids} of the fire bell the phone
 # heard, so a watch entry created after the send still answers in-thread.
 _TG_THREADS: dict = {}
+# 💎⚡🔻 CONVICTION REVIVAL DIP · STOCKS (user 2026-11-29: "just do this for stocks please, I just want to check we
+# will mute it. Just have this for stocks only but make sure you have this seperately for both longs and shorts" ·
+# "by dips i meant both ways"). After a conviction revival rang on a tokenized stock, the name is watched for 24
+# hours: if price moves REV_DIP_FRAC of the way from the GO price to the plan's stop (down for a long, up for a
+# short) before TP1 or the stop, a second entry is recorded at the live price with the revival's own stop and TP1
+# (signals stream revival_dip, desk tier tok:revival_dip), and its bell rings: TG_REVIVAL_DIP_LONG for a long,
+# TG_REVIVAL_DIP_SHORT for a short, each its own switch on the Telegram Bells page. A muted side keeps recording.
+# Coins and star revivals are never armed. The demo does not trade it. One dip bell a revival.
+# MEASURED, told to him before he asked for it (29 Nov ledger, 15m candles, replay): stocks since the stop change
+# 95% / +0.88R (20) (longs 80% / +0.48R on 5, shorts 100% / +1.01R on 15) while the buzz itself was 96% / +0.52R
+# (46); before the change 50% / −0.02R (34). On coins 58% / +0.09R (81) after and 43% / −0.12R (175) before: not
+# built. A revival that never dips wins 95–96%; the dip is the warning sign. Off entirely: REV_DIP_ON = False.
+REV_DIP_ON = True
+REV_DIP_FRAC = 0.25               # the dip level: this share of the way from the GO price to the plan's stop
+REV_DIP_WAIT_S = 24 * 3600.0      # the watch lasts this long after the revival's bell
+_REV_DIP_WATCH: list = []         # persisted with the ignition watch (.ego_watch.json, key "rev_dip")
 _EGO_FILE = config.state_path(".ego_watch.json")
 
 
@@ -752,7 +768,11 @@ def _ego_save() -> None:
                            "star_reads": {f"{k[0]}|{k[1]}": v
                                           for k, v in _STAR_READS.items()
                                           if _now - float((v or {}).get("ts")
-                                                          or 0) < 2 * 3600}},
+                                                          or 0) < 2 * 3600},
+                           # 💎⚡🔻 the stock revival dip watch (2026-11-29)
+                           "rev_dip": [w for w in _REV_DIP_WATCH
+                                       if _now - float(w.get("armed_at") or 0)
+                                       < REV_DIP_WAIT_S]},
                           _fd, default=str)
     except Exception as _eg_exc:
         print("  ego save error:", _eg_exc, flush=True)
@@ -786,6 +806,15 @@ def _ego_load() -> int:
             try:
                 sym, side = k.split("|", 1)
                 _STAR_READS[(sym, side)] = v
+            except Exception:
+                continue
+        for w in _d.get("rev_dip") or []:      # 💎⚡🔻 the stock revival dip watch (2026-11-29)
+            try:
+                if (w.get("symbol") and w.get("side") in ("LONG", "SHORT")
+                        and _now - float(w.get("armed_at") or 0) < REV_DIP_WAIT_S):
+                    for _k in ("buzz", "stop", "tp1", "level", "armed_at"):
+                        w[_k] = float(w[_k])
+                    _REV_DIP_WATCH.append(w)
             except Exception:
                 continue
         return n
@@ -2509,6 +2538,8 @@ TG_CONFIRM_STAR = False    # 💎✅⭐ confirmed entry after a gated star (≤6
 TG_CONFIRM_COIN = True       # 💎✅ ELITE CONFIRMED ENTRY on a coin, every confirmed entry (tg_roster.coin_confirm_card).
 TG_CONV_REVIVAL_COIN = True  # 💎⚡ CONVICTION REVIVAL on a coin, every revival, as on stocks (tg_roster.coin_revival_card).
 TG_APEX_V2_LONG = True       # 🏆🔺 APEX V2 LONG: every APEX V2 long fire on a coin (tg_roster.apex_v2_card).
+TG_REVIVAL_DIP_LONG = True   # 💎⚡🔻 REVIVAL DIP, a stock LONG that fell a quarter of the way to its stop (2026-11-29; see REV_DIP_ON).
+TG_REVIVAL_DIP_SHORT = True  # 💎⚡🔺 REVIVAL DIP, a stock SHORT that rose a quarter of the way to its stop (its own switch).
 TG_KR_PREMIUM = False      # ⚡🔮 KR-STRONG PREMIUM bell MUTED 2026-11-17 (user: "Mute KR STRONG"); it rang from 2026-10-19. Records and the kr_premium_bell stamp go on. True = ring again.
 STAR_LEG2_REC = "stars with one in the 6h before 69% / +0.37R (16, thin) vs 54% / +0.10R (556) without"
 STAR_CONFIRM_REC = "gated stars with one in the 6h before 65% / +0.43R (55) vs 57% / +0.07R (51) without"
@@ -2594,6 +2625,73 @@ def _tg_rang(key, sig):
         store.record_signal(tg_roster.BELL, tg_roster.bell_row(key, sig))
     except Exception as _rang_exc:
         print("  tg_bell record error:", _rang_exc, flush=True)
+
+
+def _rev_dip_arm(sig, now) -> bool:
+    """💎⚡🔻 Start the dip watch for one conviction revival (see REV_DIP_ON). sig = the go_revived record: the GO
+    price in "entry", the plan's stop, TP1. Stocks only, never a star's revival. A newer revival on the same name
+    and side replaces the older watch. Never raises."""
+    try:
+        sym, side = sig.get("symbol"), str(sig.get("side") or "").upper()
+        if not REV_DIP_ON or sig.get("star") or side not in ("LONG", "SHORT") or not tg_roster.is_stock(sym):
+            return False
+        buzz, stop, tp1 = float(sig["entry"]), float(sig["stop"]), float(sig["tp1"])
+        lng = side == "LONG"
+        if not ((stop < buzz < tp1) if lng else (stop > buzz > tp1)):
+            return False
+        _REV_DIP_WATCH[:] = [w for w in _REV_DIP_WATCH if not (w.get("symbol") == sym and w.get("side") == side)]
+        _REV_DIP_WATCH.append({
+            "symbol": sym, "base": sig.get("base") or str(sym).replace("USDT", ""), "side": side,
+            "buzz": buzz, "stop": stop, "tp1": tp1, "tp2": sig.get("tp2"), "go": str(sig.get("tier") or ""),
+            "level": buzz - (1 if lng else -1) * REV_DIP_FRAC * abs(buzz - stop), "armed_at": float(now)})
+        return True
+    except Exception as _rda_exc:
+        print("  revival dip arm error:", _rda_exc, flush=True)
+        return False
+
+
+def _rev_dip_tick(live_fn, now) -> int:
+    """💎⚡🔻 One look at every watched stock revival (called once a cycle). The watch ends, with no bell, when 24
+    hours have passed, when price is at or past TP1 (it ran without the dip) or at or through the stop. When price
+    is at or past the dip level: the entry is recorded (signals stream revival_dip), the desk opens tok:revival_dip
+    at the live price with the revival's stop and TP1, and the bell of that side rings if its switch is on.
+    Returns the number of bells sent. Never raises."""
+    sent = 0
+    for w in list(_REV_DIP_WATCH):
+        try:
+            if float(now) - float(w["armed_at"]) > REV_DIP_WAIT_S:
+                _REV_DIP_WATCH.remove(w)
+                continue
+            px = float(live_fn(w["symbol"]) or 0)
+            if px <= 0:
+                continue
+            lng = w["side"] == "LONG"
+            stop, tp1, level = float(w["stop"]), float(w["tp1"]), float(w["level"])
+            if ((px >= tp1) if lng else (px <= tp1)) or ((px <= stop) if lng else (px >= stop)):
+                _REV_DIP_WATCH.remove(w)
+                print(f"  [revival-dip] {w['base']} {w['side']} watch ended at {px:g}: "
+                      + ("TP1 without the dip" if ((px >= tp1) if lng else (px <= tp1)) else "through the stop"), flush=True)
+                continue
+            if not ((px <= level) if lng else (px >= level)):
+                continue
+            _REV_DIP_WATCH.remove(w)                     # one dip bell a revival
+            sig = {"symbol": w["symbol"], "base": w["base"], "side": w["side"], "entry": px, "stop": stop, "tp1": tp1,
+                   "tp2": w.get("tp2"), "tier": w.get("go") or "", "buzz": w["buzz"], "level": level,
+                   "buzz_at": w["armed_at"]}
+            store.record_signal("revival_dip", sig)
+            shadow_trader.open_from_signal("revival_dip", sig, px)
+            bell = "muted (its switch is off)"
+            if (TG_REVIVAL_DIP_LONG if lng else TG_REVIVAL_DIP_SHORT) and not _bstock_quiet(w["symbol"]):
+                ok, msg = tg.send(_rule_card(tg_roster.revival_dip_card(w, px, float(now)), sig, "revival_dip"))
+                bell = "sent" if ok else f"failed: {msg}"
+                if ok:
+                    _tg_rang("revival_dip", sig)
+                    sent += 1
+            print(f"  [revival-dip] {w['base']} {w['side']} at {px:g} (the revival rang at {float(w['buzz']):g}, "
+                  f"level {level:g}) bell={bell}", flush=True)
+        except Exception as _rdt_exc:
+            print("  revival dip watch error:", _rdt_exc, flush=True)
+    return sent
 
 
 def _star_marks(p, stock=False):
@@ -7260,6 +7358,9 @@ def cycle() -> None:
                                 store.record_signal("go_revived", _rv_sig)
                                 shadow_trader.open_from_signal(
                                     "go_revived", _rv_sig, _ew_px)
+                                # 💎⚡🔻 2026-11-29: a conviction revival on a stock starts its dip watch
+                                # (stocks only, never a star's revival; _rev_dip_arm checks both)
+                                _rev_dip_arm(dict(_rv_sig, base=_ew["base"]), _ew_now)
                                 # 🎮 GEN 17 P1 seat feed (user 2026-10-14):
                                 # the same entry the tier takes — at the
                                 # GO price with the fire's plan, star or
@@ -7370,6 +7471,11 @@ def cycle() -> None:
                     continue
         except Exception as _ew_exc:
             print("  ignition-watch error:", _ew_exc, flush=True)
+        # 💎⚡🔻 2026-11-29: the stock conviction revival dip watch, one look a cycle (see REV_DIP_ON)
+        try:
+            n_alerts += _rev_dip_tick(_live, time.time())
+        except Exception as _rd29_exc:
+            print("  revival dip tick error:", _rd29_exc, flush=True)
         _ego_save()
         # 🎮 GEN 16 POOLS (user 2026-09-14: "we are taking trades
         # only on the following: 1. Early Lanes and Early Movers ·
