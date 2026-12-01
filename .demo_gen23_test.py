@@ -24,6 +24,13 @@ import tg_roster as tr         # noqa: E402
 import worker_store as ws      # noqa: E402
 
 da.STATE_FILE = os.path.join(TMP, "demo.json")
+# 🎮 GEN 24 (2026-12-01) cut the demo to five streams; .demo_gen24_test.py guards that roster. This guard keeps
+# exercising the book's MECHANISMS on the GEN 23 roster they were written for, pinned here.
+da.ROSTER = {"coin": ("elite_star", "elite_confirm", "go_revived", "apex_v2", "star_takenow", "leg2_prime"),
+             "stock": ("elite_star", "go_revived", "trig_strong")}
+da.CLASS_W = {"elite_star": 110, "elite_confirm": 109, "go_revived": 108, "apex_v2": 107, "star_takenow": 106,
+              "leg2_prime": 105, "trig_strong": 104, "star_go": 100}
+sh.DEMO_FEED_COIN = {"elite_star", "elite_confirm", "go_revived", "apex_v2", "star_takenow", "leg2_prime"}
 PASS, FAIL = 0, []
 
 
@@ -79,7 +86,7 @@ def opened(pools, light=GREEN, st=None, now=NOW):
 
 
 print("1. the book and the two rosters")
-check("GEN 23 on a fresh $5,000 book, coins and stocks", da.GEN == 23 and da.START_BAL == 5000.0 and da.STOCKS_ONLY is False and da.CUTOVER_DATE == "2026-11-23")
+check("a $5,000 book, coins and stocks (GEN 24 today; the GEN 23 roster is pinned above)", da.GEN == 24 and da.START_BAL == 5000.0 and da.STOCKS_ONLY is False)
 check("coins, in his order: gated star · confirmed entry · conviction revival · APEX V2 shorts · star × take-now · second leg × PRIME",
       da.ROSTER["coin"] == ("elite_star", "elite_confirm", "go_revived", "apex_v2", "star_takenow", "leg2_prime"))
 check("stocks, in his order: star · conviction revival · strong trigger", da.ROSTER["stock"] == ("elite_star", "go_revived", "trig_strong"))
@@ -210,9 +217,9 @@ px[STK] = 101.0
 ev = da.cutover_fresh_book(live)
 bk = da.load()
 arch = [f for f in os.listdir(TMP) if ".gen22_" in f]
-check("the GEN 22 seat closes at the live price into its own ledger, which is archived", len(ev) == 1 and ev[0][1]["exit"] == 101.0 and "GEN 23 cut-over" in ev[0][1]["reason"] and len(arch) == 1
+check("the GEN 22 seat closes at the live price into its own ledger, which is archived", len(ev) == 1 and ev[0][1]["exit"] == 101.0 and f"GEN {da.GEN} cut-over" in ev[0][1]["reason"] and len(arch) == 1
       and json.load(io.open(os.path.join(TMP, arch[0]), encoding="utf-8"))["gen"] == 22, (ev, arch))
-check("the fresh book: GEN 23, $5,000, nothing open, nothing closed", bk["gen"] == 23 and bk["balance"] == 5000.0 and bk["start"] == 5000.0 and not bk["open"] and not bk["closed"])
+check("the fresh book: this generation, $5,000, nothing open, nothing closed", bk["gen"] == da.GEN and bk["balance"] == 5000.0 and bk["start"] == 5000.0 and not bk["open"] and not bk["closed"])
 check("the cut-over runs once, and nothing is pending after it", da.cutover_fresh_book(live) == [] and da.cutover_pending() is False)
 _b2 = fresh()
 _b2["balance"] = 5123.0
@@ -312,9 +319,9 @@ check("the seat taken at the signal waits for the cut-over; the cycle prints whe
 i_go = W.index('"src": "star_go", "fired_at": _ew_now')
 check("the star's GO is offered to the demo when the phone heard the star", 'if _ew.get("star") and _ew.get("buzzed"):' in W[i_go - 900:i_go] and "shadow_trader.demo_offer({" in W[i_go - 900:i_go])
 A = io.open(os.path.join(ROOT, "app.py"), encoding="utf-8").read()
-check("the page says GEN 23, both rosters, the light rule, the 8x seat and the 85% close",
-      "🎮 DEMO $5,000 — GEN 23 · COINS + STOCKS" in A and "GEN 22 · STOCKS ONLY" not in A and "<b>The light rule:</b>" in A and "opens at 8x" in A
-      and "the 85% close" in A and "Fresh $5,000 book since 23 Nov" in A and "_p.get('light')" in A)
+check("the page still says the light rule, the 8x seat and the 85% close (its header is GEN 24's now)",
+      "🎮 DEMO $5,000 — GEN 24 · FIVE STREAMS" in A and "GEN 22 · STOCKS ONLY" not in A and "<b>The light rule:</b>" in A and "opens at 8x" in A
+      and "the 85% close" in A and "Fresh $5,000 book since" in A and "_p.get('light')" in A)
 
 print(f"\n{PASS} passed, {len(FAIL)} failed")
 for f in FAIL:

@@ -81,7 +81,10 @@ def mirror_signal(p: dict) -> dict:
 DEMO_FEED: list = []          # 🎮 desk seats offered to the demo (newest last). GEN 21–22: stock names; GEN 23: coins too
 # 🎮 GEN 23 (user 2026-11-23): the desk tiers offered to the demo, by class. demo_account's own roster decides what
 # seats (the gated coin star, APEX V2 shorts only, conviction revivals only); this is only what is put on the list.
-DEMO_FEED_COIN: set = {"elite_star", "elite_confirm", "go_revived", "apex_v2", "star_takenow", "leg2_prime"}
+# 🎮 GEN 24 (user 2026-12-01: "following streams only now"): coins offer second leg × PRIME and PRIME × strong trigger;
+# stocks are unchanged. GEN 23 coins, for a revert: {"elite_star", "elite_confirm", "go_revived", "apex_v2",
+# "star_takenow", "leg2_prime"}. The desk opens every tier exactly as before; this is only the demo's list.
+DEMO_FEED_COIN: set = {"leg2_prime", "prime_trig"}
 DEMO_FEED_STOCK: set = {"elite_star", "go_revived", "trig_strong"}
 DEMO_FEED_TIERS: set = DEMO_FEED_STOCK   # the GEN 21–22 name (stock tiers), kept for callers
 DEMO_FEED_KEEP = 200          # entries kept (60 while the feed was stock names only)

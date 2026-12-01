@@ -926,6 +926,42 @@ should have 85-100% tp1 hit rule all bank".
 - Guards: `.demo_gen23_test.py` (72), `.demo_fast_test.py` (48), `.bstock_restore_test.py`, `.tg_roster_test.py`.
   Revert: GEN 22 is at 00fa0af.
 
+## 🎮 DEMO GEN 24 — FIVE STREAMS, HISTORY KEPT (2026-12-01) — `demo_account.py`, `shadow_trader.py`, `tg_roster.DEMO_BELL`, `app.py`
+
+User, after reading the GEN 23 book stream by stream: "keep the history as it is · reset the balance to 5000 again
+and we are going to have following streams only now · 1. Stocks, conviction revival · 2. Stocks strong triggers ·
+3. Stock elite star · 4. Coins second leg x prime · 5. Coins Strong trigger x prime · Rest the timing methids remain
+what we have today and from fresh 5000 we will have the upper streams attached to it now" · "close the ones that are
+open right now".
+
+- **The five** (`demo_account.ROSTER`, `CLASS_W` in his order). Stocks: 💎⚡ conviction revival (`go_revived`), 💥 strong
+  trigger (`trig_strong`), ⭐ elite star, every fire (`elite_star`). Coins: 🔥🥇 second leg × PRIME (`leg2_prime`),
+  💥🥇 PRIME × strong trigger (`prime_trig`, new to this book).
+- **Off the demo:** the coin star, coin confirmed entry, coin conviction revival, APEX V2 shorts, star × take-now.
+  Their bells, desk tiers and records are untouched; `shadow_trader.DEMO_FEED_COIN` no longer offers them and the
+  roster would refuse them.
+- **PRIME × strong trigger, wired:** its coin desk seat is offered through `DEMO_FEED_COIN`; its window light is the
+  bell's own cell (`tg_roster.DEMO_BELL["prime_trig"]`); it closes at 85% of the way to TP1 like the rest
+  (`NEAR_TP_SRC`, `NEAR_TP_TOUCH_SRC`); flat 10x, 8x on a wide stop.
+- **Unchanged:** the light rule (🔴 opens nothing, ⚪ opens), the stop rule's stops, one full seat, the 85% close, the
+  star's GO add on a star seat, the heat cap, the daily rail, the fast paths.
+- **The cut-over** (`cutover_fresh_book`, once, on the first cycle after the deploy): every GEN 23 seat still open is
+  closed at the live price into the GEN 23 ledger, that ledger is archived beside the state file
+  (`.demo_account.json.gen23_<date>.json`), and the fresh $5,000 book is written. A seat whose price cannot be read
+  makes the whole cut-over wait; the old book is not touched meanwhile.
+- **History kept (new):** the earlier closed trades, the cut-over closes among them, ride in the new book under
+  `"history"`, each row stamped with its generation (`HISTORY_KEEP` rows). The Demo page lists them under the new
+  book's own closes ("📜 Earlier trades (before this reset)"). The engine never reads `"history"`: the balance, the win
+  rate tile, the curve, the daily rail and the window counts are the fresh book's own, so an old loss can neither
+  fund nor block a new seat. A later reset appends that book's closes after the history it carried.
+- **Told to him at wire time** (GEN 23 at the 30 Nov backup, six days): 104 closes, 73 won, about −$121 after fees,
+  equity $4,459 with five seats open; the three stock streams +$1,205 on 55, second leg × PRIME 6 of 6 for +$284,
+  the coin star, coin revival and coin confirmed entry −$1,400 between them. PRIME × strong trigger was not on that
+  book; its desk record since 17 Nov is longs 82% / +0.30R (11), shorts 54% / −0.17R (13). The two coin streams fire
+  about once a day each, so the book is mostly stocks, and the stock record is three weeks of a mostly falling market.
+- **Guards:** `.demo_gen24_test.py` (38). The GEN 23 mechanism guards (`.demo_gen23_test.py`, `.demo_fast_test.py`,
+  `.near_tp_test.py`) pin the GEN 23 roster at their top and still pass. **Revert:** GEN 23 is at b126463.
+
 ## 💎⚡🔻 CONVICTION REVIVAL DIP BELL · STOCKS ONLY (2026-11-29) — `agent_worker._rev_dip_arm` / `_rev_dip_tick`, `tg_roster.revival_dip_card`
 
 User, after the dip study: "just do this for stocks please, I just want to check we will mute it. Just have this for

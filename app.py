@@ -9991,30 +9991,36 @@ if active_section == "🎮 Demo Trading":
         "<span style='font-size:1.5rem;font-weight:900;background:"
         "linear-gradient(90deg,#40c4ff,#b388ff);-webkit-background-"
         "clip:text;-webkit-text-fill-color:transparent;background-"
-        "clip:text'>🎮 DEMO $5,000 — GEN 23 · COINS + STOCKS"
+        "clip:text'>🎮 DEMO $5,000 — GEN 24 · FIVE STREAMS"
         "</span><br><span style='color:#e6e9f0;font-size:0.84rem'>"
-        "<b>Coins, in order:</b> 1. ⭐ ELITE STAR, gated · 2. 💎✅ ELITE CONFIRMED ENTRY · 3. 💎⚡ CONVICTION "
-        "REVIVAL (GO) · 4. 🏆🔻 APEX V2 SHORTS · then 5. ⭐✅🔥 STAR × TAKE-NOW HOT · 6. 🔥🥇 SECOND LEG × PRIME. "
-        "<b>Stocks, in order</b> (tokenized, each with a Binance stock perpetual): 1. ⭐ ELITE STAR, every fire · "
-        "2. 💎⚡ CONVICTION REVIVAL (GO) · 3. 💥 STRONG TRIGGER. "
+        "<b>Stocks, in order</b> (tokenized, each with a Binance stock perpetual): 1. 💎⚡ CONVICTION REVIVAL (GO) · "
+        "2. 💥 STRONG TRIGGER · 3. ⭐ ELITE STAR, every fire. "
+        "<b>Coins, in order:</b> 4. 🔥🥇 SECOND LEG × PRIME · 5. 💥🥇 PRIME × STRONG TRIGGER. "
+        "Nothing else takes a seat: the coin star, the coin confirmed entry, the coin conviction revival, APEX V2 "
+        "shorts and star × take-now left the demo on 1 Dec (their bells and records go on). "
         "<b>The light rule:</b> a seat opens only when that stream's own window light is 🟢 or 🟡, however thin, "
         "or when the window has no closed trade yet (⚪); 🔴 opens nothing. The light is the one the bell prints "
         "after “⏩ after the stop change”: the stream's closed desk trades of that class and side since 17 Nov, "
         "in the PKT window of the fire, read live, so it moves as trades close. "
-        "<b>Added margin</b> (one more seat at the live price, entry averaged, stop and TP1 kept; at most two a "
-        "position; never from a stream whose window is 🔴): a star seat when that star's GO FAST or GO LATE "
-        "rings; a confirmed-entry seat when an elite star fires on the name, when the star's GO rings, or when a "
-        "conviction revival fires. A conviction revival on a name not held opens its own seat. "
+        "<b>Added margin:</b> a star seat takes one more seat at the live price when that star's GO FAST or GO "
+        "LATE rings (entry averaged, stop and TP1 kept; never while the window is 🔴). "
         "<b>Size:</b> one full seat each ($250 margin), 10x ($2,500 position). <b>Stops are the stop rule's</b> "
         "(coins the 4h swing, stocks the 15m swing); a stop 7.8% or further from the live price opens at 8x "
         "($2,000 position), because a 10x seat cannot carry it. "
         "Exit: the stop, or <b>the 85% close</b> (a seat closes in full once price has travelled 85% of the way "
         "to TP1, booked at that level, so a win pays 85% of the TP1 distance). No trail, no ladder, no re-entry. "
-        "The lights are a few days of one falling market and most windows hold under ten trades. "
-        f"Fresh $5,000 book since 23 Nov · day {_days:.1f}.</span></div>",
+        "The two coin streams fire about once a day each, so this book is mostly stocks; the stock record is "
+        "three weeks of a mostly falling market. "
+        f"Fresh $5,000 book since {time.strftime('%d %b', time.gmtime(float(_dz.get('started_at') or time.time()) + 5 * 3600)).lstrip('0')}"
+        f" · day {_days:.1f}. The trades of the earlier book are kept at the foot of this page.</span></div>",
         unsafe_allow_html=True)
-    with st.expander("roster history (GEN 17 → 22)", expanded=False):   # 2026-11-07: moved out of the header
+    with st.expander("roster history (GEN 17 → 23)", expanded=False):   # 2026-11-07: moved out of the header
         st.caption(
+            "GEN 23 (24 Nov → 1 Dec): coins (gated star, confirmed entry, conviction revival, APEX V2 shorts, star × "
+            "take-now, second leg × PRIME) and stocks (star, conviction revival, strong trigger) on the light rule. At "
+            "the 30 Nov backup: 104 closes, 73 won, about −$121 after fees, equity $4,459 of $5,000 with five seats "
+            "open; the three stock streams +$1,205 on 55, second leg × PRIME 6 of 6 for +$284, the coin star, coin "
+            "revival and coin confirmed entry −$1,400 between them. "
             "GEN 22 (17 → 23 Nov): stock names only, confirmed entry · GO revived · star (strong trigger until "
             "20 Nov), on a clock book (05–13 at 10x with added margin, 13–17 at 7x and two seats, 17–01 nothing, "
             "01–05 confirmed entry and GO revived); it ended near $4,569 of $5,000 at the 23 Nov backup. "
@@ -10203,6 +10209,26 @@ if active_section == "🎮 Demo Trading":
                 st.bar_chart(_day_pnl, height=160)
         except Exception:
             pass
+    # 📜 GEN 24 (user 2026-12-01: "keep the history as it is · reset the balance to 5000 again"): the closed trades
+    # of the earlier book(s), carried by the cut-over under "history". They are listed here as they were booked and
+    # count in nothing above: the tiles, the curve and the daily bars are the current $5,000 book's own.
+    try:
+        _histp = [h for h in (_dz.get("history") or []) if isinstance(h, dict)]
+        if _histp:
+            import pandas as _dz_pd4
+            st.markdown("#### 📜 Earlier trades (before this reset)")
+            _hdf2 = _dz_pd4.DataFrame(_histp[::-1])
+            _hdf2["when"] = _dz_pd4.to_datetime(_hdf2["closed_at"], unit="s").dt.strftime("%m-%d %H:%M")
+            _hdf2["book"] = ["GEN " + str(int(g)) if str(g).replace(".0", "").isdigit() else "earlier"
+                             for g in (_hdf2["gen"] if "gen" in _hdf2 else [None] * len(_hdf2))]
+            st.dataframe(_hdf2[["when", "book", "base", "side", "src", "reason", "entry", "exit", "pnl"]],
+                         use_container_width=True, hide_index=True)
+            _hw = sum(1 for h in _histp if float(h.get("pnl") or 0) > 0)
+            st.caption(f"{len(_histp)} closes kept from the earlier book · {_hw} won · net "
+                       f"{sum(float(h.get('pnl') or 0) for h in _histp):+,.2f}$ as booked. These trades are history "
+                       f"only: the balance, the win rate and the curve above belong to the fresh $5,000 book.")
+    except Exception:
+        pass
 
 # ===========================================================================
 # 💎 Best Trade Zone — ONE consolidated best-of-the-best dashboard

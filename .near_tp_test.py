@@ -18,6 +18,12 @@ import demo_account as da      # noqa: E402
 import paper_bot as pb         # noqa: E402
 
 da.STATE_FILE = os.path.join(TMP, "demo.json")
+# 🎮 GEN 24 (2026-12-01) cut the demo to five streams; .demo_gen24_test.py guards that roster. This guard keeps
+# exercising the book's MECHANISMS on the GEN 23 roster they were written for, pinned here.
+da.ROSTER = {"coin": ("elite_star", "elite_confirm", "go_revived", "apex_v2", "star_takenow", "leg2_prime"),
+             "stock": ("elite_star", "go_revived", "trig_strong")}
+da.CLASS_W = {"elite_star": 110, "elite_confirm": 109, "go_revived": 108, "apex_v2": 107, "star_takenow": 106,
+              "leg2_prime": 105, "trig_strong": 104, "star_go": 100}
 PASS, FAIL = 0, []
 
 

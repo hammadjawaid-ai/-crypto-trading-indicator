@@ -218,7 +218,8 @@ BELL_TIER = {"elite_star": "elite_star", "elite_agrade": "elite_agrade", "elite_
 # 🎮 GEN 23: the demo's stream → the bell whose record is its window light. The ⭐ star's GO reads the star's.
 DEMO_BELL = {"elite_star": "elite_star", "star_go": "elite_star", "elite_confirm": "elite_confirm",
              "go_revived": "conv_revival", "apex_v2": "apex_v2_short", "star_takenow": "star_takenow",
-             "leg2_prime": "leg2_prime", "trig_strong": "trig_strong"}
+             "leg2_prime": "leg2_prime", "trig_strong": "trig_strong",
+             "prime_trig": "prime_trig"}      # 🎮 GEN 24 (2026-12-01): PRIME × strong trigger joins the demo, coins
 _BELL_CACHE: dict = {}
 
 

@@ -161,7 +161,32 @@ STATE_FILE = os.environ.get("DEMO_STATE") or \
 # TOLD TO HIM AT WIRE TIME: the lights are six days of one falling market, most cells under ten trades, so one
 # close can turn a window; coin shorts carried that week and coin longs lost. GEN 22 ended near $4,569 of $5,000.
 # Revert: GEN 22 is at 00fa0af.
-GEN = 23
+# 🎮 GEN 24 (user 2026-12-01, after reading the GEN 23 book stream by stream: "keep the history as it is · reset the
+# balance to 5000 again and we are going to have following streams only now · 1. Stocks, conviction revival ·
+# 2. Stocks strong triggers · 3. Stock elite star · 4. Coins second leg x prime · 5. Coins Strong trigger x prime ·
+# Rest the timing methids remain what we have today and from fresh 5000 we will have the upper streams attached to
+# it now" · "close the ones that are open right now").
+#   THE FIVE (ROSTER, CLASS_W in his order): stocks 💎⚡ conviction revival, 💥 strong trigger, ⭐ elite star (every
+#   fire, as GEN 23); coins 🔥🥇 second leg × PRIME and 💥🥇 PRIME × strong trigger (new to this book: its desk tier
+#   prime_trig is fed from shadow_trader.DEMO_FEED_COIN, its light is the bell's own cell, tg_roster.DEMO_BELL).
+#   Off the demo: the coin ⭐ star, coin 💎✅ confirmed entry, coin 💎⚡ conviction revival, 🏆🔻 APEX V2 shorts and
+#   ⭐✅🔥 star × take-now. Their bells, desk tiers and records go on untouched; only the demo stops seating them.
+#   UNCHANGED ("the timing methods remain"): the light rule (🔴 opens nothing, ⚪ opens), the stop rule's stops with
+#   the 8x seat on a wide one, one full seat at 10x, the 85% close, the star's GO add on a star seat, the heat cap
+#   and the daily rail.
+#   THE CUT-OVER (cutover_fresh_book, once, on the first cycle): the GEN 23 seats still open close at the live
+#   price into the GEN 23 ledger, that ledger is archived beside the state file as before, and the fresh $5,000
+#   book starts. NEW: the earlier closed trades are carried in the new book under "history" (each row stamped with
+#   its generation) and the page lists them under the new book's own closes, so the history stays on the page. The
+#   engine never reads "history": the new book's balance, win rate, daily rail and window counts are its own.
+# TOLD TO HIM AT WIRE TIME (GEN 23 book at the 30 Nov backup, six days: 104 closes, 73 won, about −$121 after fees,
+# equity $4,459 with five seats open): the three stock streams made +$1,205 on 55 (revival 10 of 12, strong trigger
+# 25 of 33, star 7 of 10), second leg × PRIME 6 of 6 for +$284; the coin star, coin revival and coin confirmed entry
+# lost $1,400. PRIME × strong trigger was not on that book: its desk record since 17 Nov is longs 82% / +0.30R (11),
+# shorts 54% / −0.17R (13). The two coin streams fire about once a day each, so this book is mostly stocks; the
+# stock record is three weeks of a mostly falling market and shorts carried it.
+# Revert: GEN 23 is at b126463.
+GEN = 24
 START_BAL = 5000.0
 # 🔁 GEN 22.1 (user 2026-11-17: "yes let confirmed entry, go and star replace the conviction seat remove
 # elite convcition from it"): elite conviction is the first fire on a move and the demo holds one seat
@@ -196,8 +221,11 @@ STREAM_ADDS: list = []        # the adds made by the last try_open call (for the
 SKIP_KEEP = 60                # 📝 lines kept in the book's "seat not taken, and why" log
 STOCKS_ONLY = False           # GEN 23: coins and stocks (GEN 21–22: True, stock names only)
 # 🎮 GEN 23 THE TWO ROSTERS, each in his order. A stream opens a seat only on the class that lists it.
-ROSTER: dict = {"coin": ("elite_star", "elite_confirm", "go_revived", "apex_v2", "star_takenow", "leg2_prime"),
-                "stock": ("elite_star", "go_revived", "trig_strong")}
+# GEN 24 (user 2026-12-01): stocks 1. conviction revival · 2. strong trigger · 3. elite star; coins 4. second leg ×
+# PRIME · 5. PRIME × strong trigger. GEN 23, for a revert: {"coin": ("elite_star", "elite_confirm", "go_revived",
+# "apex_v2", "star_takenow", "leg2_prime"), "stock": ("elite_star", "go_revived", "trig_strong")}.
+ROSTER: dict = {"coin": ("leg2_prime", "prime_trig"),
+                "stock": ("go_revived", "trig_strong", "elite_star")}
 STAR_GATED_COIN = True        # a coin star seats only when the gate passed it (the star bell's own rule on coins)
 STAR_GATE_PASS: set = {"pass", "1317-pass"}
 SIDE_ONLY: dict = {"apex_v2": "SHORT"}      # "Apex v2 Shorts"
@@ -386,7 +414,8 @@ NEAR_TP_FADE = 0.60          # how far it has given back
 # 🪜 GEN 19: the fade bank is OFF — the ≥69% cells were measured on the desk ladder, so the
 # book exits the same way (LADDER_SRC below). Revert: put the streams back in this set.
 NEAR_TP_SRC: set = {"elite_confirm", "go_revived", "elite_star", "trig_strong", "elite_conv",
-                    "apex_v2", "star_takenow", "leg2_prime"}   # GEN 20–23: the 85% fade bank for every lane
+                    "apex_v2", "star_takenow", "leg2_prime",
+                    "prime_trig"}   # GEN 20–24: the 85% fade bank for every lane (prime_trig joined with GEN 24)
 # 🎯 GEN 22.8 THE 92% CLOSE (user 2026-11-20, after the TQQQB confirmed-entry seat of 19 Nov, which climbed towards
 # its TP1 and ended at the stop, −$334 with its added margin: "if the price is almost 92-95% to tp1 we should close
 # it"). CAVEAT TOLD TO HIM: that seat's fade bank never fired although the watcher was reading every 3-minute
@@ -408,7 +437,8 @@ NEAR_TP_SRC: set = {"elite_confirm", "go_revived", "elite_star", "trig_strong", 
 # both rosters, coins included.
 NEAR_TP_TOUCH = 0.85
 NEAR_TP_TOUCH_SRC: set = {"elite_confirm", "go_revived", "elite_star", "trig_strong", "elite_conv",
-                          "apex_v2", "star_takenow", "leg2_prime"}
+                          "apex_v2", "star_takenow", "leg2_prime",
+                          "prime_trig"}   # GEN 24: PRIME × strong trigger closes at 85% like every stream of the book
 # 🪜 THE DESK LADDER (shadow_trader's exit law, now the demo's for every GEN 19 lane): stop
 # → entry at +1R · stop → TP1 when TP1 prints · after TP1 the stop trails the peak by 1.2R ·
 # TP2 closes · 48h cuts at the live price. Nothing banks at TP1 — a winner runs to TP2 or
@@ -636,13 +666,13 @@ MIN_RANK = 85.0  # GEN 9: anyone can take any place
 # (GEN 20, for a few hours: elite_star gated, star_prime, apex_v2_gated, prime_trig, star_apexv2.)
 # 🎮 GEN 23 — COINS AND STOCKS (user 2026-11-23), one ladder that keeps his order inside each class (ROSTER says
 # which class a stream seats on). GEN 22 was elite_confirm 105 · go_revived 104 · elite_star 103 · trig_strong 102.
-CLASS_W = {"elite_star": 110,     # coins 1 (gated) · stocks 1 (every fire)   ⭐ ELITE STAR
-           "elite_confirm": 109,  # coins 2                                   💎✅ ELITE CONFIRMED ENTRY
-           "go_revived": 108,     # coins 3 · stocks 2                        💎⚡ CONVICTION REVIVAL (GO)
-           "apex_v2": 107,        # coins 4, shorts only                      🏆🔻 APEX V2 SHORTS
-           "star_takenow": 106,   # coins, second priority 1                  ⭐✅🔥 STAR × TAKE-NOW HOT
-           "leg2_prime": 105,     # coins, second priority 2                  🔥🥇 SECOND LEG × PRIME
-           "trig_strong": 104,    # stocks 3                                  💥 STRONG TRIGGER
+# 🎮 GEN 24 — THE FIVE (user 2026-12-01), his order top to bottom. GEN 23 was elite_star 110 · elite_confirm 109 ·
+# go_revived 108 · apex_v2 107 · star_takenow 106 · leg2_prime 105 · trig_strong 104 · star_go 100.
+CLASS_W = {"go_revived": 110,     # stocks 1                                  💎⚡ CONVICTION REVIVAL (GO)
+           "trig_strong": 109,    # stocks 2                                  💥 STRONG TRIGGER
+           "elite_star": 108,     # stocks 3 (every fire)                     ⭐ ELITE STAR
+           "leg2_prime": 107,     # coins 4                                   🔥🥇 SECOND LEG × PRIME
+           "prime_trig": 106,     # coins 5                                   💥🥇 PRIME × STRONG TRIGGER
            "star_go": 100}        # add-only (ADD_ONLY): the ⭐ star's GO FAST / GO LATE, never a seat
 # 🪑 SPARE-SEAT RULE: a listed stream may open only while at least
 # this many seats stay free after it, so the priority three always
@@ -1644,7 +1674,8 @@ def cutover_fresh_book(live_fn) -> list:
     price INTO THEIR OWN ledger, that ledger is archived beside the state file,
     and the fresh $2,000 book is written. Runs once; a file already on this GEN
     is left alone; a seat whose price is unreadable makes the whole cut-over wait
-    for the next tick (the old file stays in place)."""
+    for the next tick (the old file stays in place). GEN 24: the fresh book is
+    $5,000 (START_BAL) and carries the earlier closed trades under "history"."""
     out = []
     try:
         with open(STATE_FILE, encoding="utf-8") as f:
@@ -1679,9 +1710,21 @@ def cutover_fresh_book(live_fn) -> list:
             json.dump(old, f)
     except Exception:
         pass
+    # 📜 GEN 24 (user 2026-12-01: "keep the history as it is · reset the balance to 5000 again"): the closed trades of
+    # the book that just ended, the seats closed above among them, ride into the new book under "history", each row
+    # stamped with its generation, after any history that book was itself carrying. The page lists them under the new
+    # book's own closes. Nothing in the engine reads "history" (the balance, the win rate, the daily rail and the
+    # window counts read "closed", which starts empty), so the old trades can neither fund nor block a new seat.
+    hist = []
+    try:
+        hist = [dict(c) for c in (old.get("history") or []) if isinstance(c, dict)]
+        hist += [dict(c, gen=old.get("gen")) for c in (old.get("closed") or []) if isinstance(c, dict)]
+    except Exception:
+        hist = []
     save({"gen": GEN, "balance": START_BAL, "start": START_BAL,
           "started_at": time.time(), "open": [], "closed": [],
-          "equity_hist": [], "from": arch, "cutover_closed": len(out)}, cutover=True)
+          "equity_hist": [], "from": arch, "cutover_closed": len(out),
+          "history": hist[-HISTORY_KEEP:]}, cutover=True)
     return out
 
 
@@ -1700,7 +1743,8 @@ def cutover_pending() -> bool:
 
 
 cutover_gen18 = cutover_fresh_book        # the GEN 18 name, kept for callers
-CUTOVER_DATE = "2026-11-23"
+CUTOVER_DATE = "2026-12-01"               # GEN 24 (GEN 23: "2026-11-23")
+HISTORY_KEEP = 2000                       # 📜 closed trades of earlier books carried under "history" (newest kept)
 
 
 def _add_on(state: dict, p: dict, live: float, why: str, now: float):
