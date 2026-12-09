@@ -47,10 +47,10 @@ REGISTRY = [
     ("TG_LEG2_PRIME", "🪙 🔥🥇 SECOND LEG × PRIME · coins", "leg2_prime", ""),
     ("TG_PRIME_TRIG", "🪙 💥🥇 PRIME × STRONG TRIGGER · coins", "prime_trig", ""),
     ("TG_STAR_TAKENOW", "🪙 ⭐✅🔥 STAR × TAKE NOW HOT · coins", "star_takenow", ""),
-    ("TG_APEX_V2_SHORT", "🪙 🏆🔻 APEX V2 SHORTS · coins", "apex_v2:short", "every APEX V2 short fire, the gate's read on one line"),
+    ("TG_APEX_V2_SHORT", "🪙 🏆🔻 APEX V2 SHORTS · coins", "apex_v2:short", "on the green list since 9 Dec: shorts ring 01–05, 09–13, 17–21, 21–01 PKT · the gate's read on one line"),
     # 📱 2026-11-23 (user: "I want these on telegram now: For Crypto Coins: 1. Confirmed Entries 2. Conviction Revival
     # (GO) 3. APEX V2 Shorts and Longs both"): three coin bells, each card with its record since the stop rule
-    ("TG_APEX_V2_LONG", "🪙 🏆🔺 APEX V2 LONGS · coins", "apex_v2:long", "on since 23 Nov on his word · every APEX V2 long fire"),
+    ("TG_APEX_V2_LONG", "🪙 🏆🔺 APEX V2 LONGS · coins", "apex_v2:long", "on since 23 Nov on his word · on the green list since 9 Dec: longs ring 21–01 PKT only"),
     ("TG_CONFIRM_COIN", "🪙 💎✅ ELITE CONFIRMED ENTRY · coins", "elite_confirm", "on since 23 Nov on his word · every confirmed entry on a coin"),
     ("TG_CONV_REVIVAL_COIN", "🪙 💎⚡ CONVICTION REVIVAL · coins", "go_revived", "on since 23 Nov on his word · every revival, entered at the GO"),
     ("TG_KR_PREMIUM", "⚡🔮 KR-STRONG PREMIUM", None, "muted on 17 Nov on his word"),

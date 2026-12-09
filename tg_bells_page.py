@@ -41,10 +41,10 @@ def render(admin: bool = False) -> None:
                 "(first switch below); everything else keeps recording in silence. "
                 "<b>Stocks, longs:</b> conviction revival 01–05, 05–09, 13–17 · strong trigger 01–05, 05–09, 13–17 · star 09–13, 21–01 · "
                 "confirmed entry 09–13, 13–17, 21–01. <b>Stocks, shorts:</b> conviction revival 01–05, 13–17, 21–01 · strong trigger 09–13 · "
-                "confirmed entry 09–13, 21–01. <b>Stock dip bell:</b> either side, under any conviction revival that rang, with one light for the dip entries' own record (🟢 70% or more with the average trade above zero · 🟡 60 to 70% · 🔴 under 60%). "
+                "confirmed entry 09–13, 21–01. <b>Stock dip bell:</b> either side, under any conviction revival that rang, with the dip entries' own record and its lights. "
                 "<b>Coins:</b> second leg × PRIME every hour. <b>Coins, longs:</b> conviction revival 13–17, 21–01 · gated star 21–01 · "
-                "PRIME × strong trigger 21–01, 01–05. <b>Coins, shorts:</b> PRIME × strong trigger 01–05, 05–09, 09–13, 21–01 · "
-                "conviction revival 09–13, 21–01 · confirmed entry 21–01 · gated star 09–13. <b>Your bar is 70%:</b> each bell prints its own window's record against it, and every Monday 09:00 PKT the worker sends one check of the list (windows on it now under 70%, windows off it now at 70% or more). Nothing moves on or off the list by itself.</div>",
+                "PRIME × strong trigger 21–01, 01–05 · APEX V2 21–01. <b>Coins, shorts:</b> PRIME × strong trigger 01–05, 05–09, 09–13, 21–01 · "
+                "conviction revival 09–13, 21–01 · confirmed entry 21–01 · gated star 09–13 · APEX V2 01–05, 09–13, 17–21, 21–01. <b>Your bar is 70%:</b> every bell ends with its record before and after the stop change and in its own window, each with a light (🟢 70% or more with the average trade above zero · 🟡 60 to 70% · 🔴 under 60%), and every Monday 09:00 PKT the worker sends one check of the list (windows on it now under 70%, windows off it now at 70% or more). Nothing moves on or off the list by itself.</div>",
                 unsafe_allow_html=True)
     st.caption("A win is a trade that closed above zero. The desk's R runs about 0.11 to 0.16R generous (10 Nov audit), so read "
                "+0.1R as roughly break-even. Small counts are noise: under about 30 trades a win rate says little.")

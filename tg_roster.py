@@ -307,7 +307,9 @@ def with_record(text: str, sig: dict, key, now: float | None = None) -> str:
             # yellow"): the record lines come off and the one block of the bell's own cell goes on
             if not key:
                 return text
-            gl = green_line(key, sig.get("symbol"), sig.get("side"), now)
+            # 🟢 the same night ("where is the green light emoji gone … before the stop loss and after should be
+            # there as well"): that block is record_block, the before / after lines back with their lights
+            gl = (record_block if INFO_LIGHTS else green_line)(key, sig.get("symbol"), sig.get("side"), now)
             base = simplify(text)
             return (base + "\n" + gl) if gl else base
         if not key or "⏪ before the stop change" in str(text):
@@ -343,8 +345,15 @@ def with_record(text: str, sig: dict, key, now: float | None = None) -> str:
 # revival it follows rang on the phone (GREEN_FOLLOW; the worker stamps that on the watch), and its block carries
 # one light for the dip's own cell (bar_light). The weekly check: "The worker sends it weekly" → green_check.
 GREEN_BAR = 70.0
-RED_UNDER = 60.0                 # the dip bell's light: 🔴 under this win rate (tg_cells.YELLOW_W, his window light)
+RED_UNDER = 60.0                 # a bell's light: 🔴 under this win rate (tg_cells.YELLOW_W, his window light)
 INFO_SIMPLE = True
+# The night of 2026-12-09 (user: "where is the green light emoji gone ?? and it is very short it should have the
+# previous one but a little shorter with it before the stop loss and after should be there as well. the right emoji
+# is essential"): the block at the foot of a bell is record_block, the ⏪ before / ⏩ after lines back with a light
+# each and the bell's window on a line of its own. Still off the card ("a little shorter"): the 🧪 replay lines, the
+# older 🕐 clock stamps, the 🚦 gatekeeper line, the pair-record line and the window lists. False = the morning's
+# two-line 📊 block with the ✅ / ⚠️ mark (green_line).
+INFO_LIGHTS = True
 ALL_DAY = frozenset(WINDOWS)
 GREEN: dict = {
     ("stock", "LONG"): {"conv_revival": frozenset({"01–05", "05–09", "13–17"}),
@@ -357,12 +366,16 @@ GREEN: dict = {
     ("coin", "LONG"): {"leg2_prime": ALL_DAY,
                        "conv_revival": frozenset({"13–17", "21–01"}),
                        "elite_star": frozenset({"21–01"}),                    # the gated star
-                       "prime_trig": frozenset({"21–01", "01–05"})},
+                       "prime_trig": frozenset({"21–01", "01–05"}),
+                       # 🏆 the night of 9 Dec, after the APEX V2 tables since the stop change (user: "coins short
+                       # apex v2 we deploy 01-05, 09-13, 17-21 and 21-01 · longs 21-01 only"): every APEX V2 fire
+                       "apex_v2_long": frozenset({"21–01"})},
     ("coin", "SHORT"): {"leg2_prime": ALL_DAY,
                         "prime_trig": frozenset({"01–05", "05–09", "09–13", "21–01"}),
                         "conv_revival": frozenset({"09–13", "21–01"}),
                         "elite_confirm": frozenset({"21–01"}),
-                        "elite_star": frozenset({"09–13"})},                  # the gated star
+                        "elite_star": frozenset({"09–13"}),                   # the gated star
+                        "apex_v2_short": frozenset({"01–05", "09–13", "17–21", "21–01"})},   # 🏆 the night of 9 Dec
 }
 GREEN_LIVE = frozenset()                     # a bell whose own live cell decides (the dip bell, 9 Dec morning only)
 GREEN_FOLLOW = {"revival_dip": "conv_revival"}   # stocks: rings when the bell it follows rang on the phone
@@ -412,16 +425,20 @@ def _conv_rows(stock: bool, now: float):
     return rows
 
 
-def _green_rows(key, stock: bool, now: float):
-    """[(side, opened_at, pnl_r)]: the bell's own closed desk seats for this class, opened since the stop rule.
+def _own_rows(key, stock: bool, now: float):
+    """[(side, opened_at, pnl_r)]: every clean close of the bell's own desk seats for this class, any date.
     None when the bell has no desk record of its own."""
     k = str(key or "")
     if k == "revival_dip":
-        rows = _stock_rows("revival_dip", now) if stock else []
-    elif k == "conv_revival":
-        rows = _conv_rows(stock, now)
-    else:
-        rows = _bell_rows(k, stock, now)
+        return _stock_rows("revival_dip", now) if stock else []
+    if k == "conv_revival":
+        return _conv_rows(stock, now)
+    return _bell_rows(k, stock, now)
+
+
+def _green_rows(key, stock: bool, now: float):
+    """_own_rows, opened since the stop rule. None when the bell has no desk record of its own."""
+    rows = _own_rows(key, stock, now)
     if rows is None:
         return None
     return [(s, o, r) for s, o, r in rows if o >= RULE_SINCE_TS]
@@ -446,8 +463,17 @@ def green_cell(key, symbol, side, ts: float, now: float | None = None):
     return _cell(r for s, o, r in rows if s == sd and tg_cells.window_of(o) == win)
 
 
+def _shown(c):
+    """(win %, average R) as a bell prints them ('70%', '+0.08R'): the light is read on these, so the emoji never
+    disagrees with the number beside it (69.6% prints 70% and is at a 70% bar)."""
+    return float(f"{c[0]:.0f}"), float(f"{c[1]:.2f}")
+
+
 def _over_bar(c) -> bool:
-    return bool(c) and c[0] >= GREEN_BAR and c[1] > 0
+    if not c:
+        return False
+    w, r = _shown(c)
+    return w >= GREEN_BAR and r > 0
 
 
 def bar_light(c) -> str:
@@ -457,7 +483,7 @@ def bar_light(c) -> str:
         return "⚪"
     if _over_bar(c):
         return "🟢"
-    return "🔴" if c[0] < RED_UNDER else "🟡"
+    return "🔴" if _shown(c)[0] < RED_UNDER else "🟡"
 
 
 def green_ok(key, symbol, side, now: float | None = None, rang=None):
@@ -556,8 +582,48 @@ def _follow_line(key, stock: bool, sd: str, win: str, now: float) -> str:
     return "\n".join(out)
 
 
-# what comes off an entry card when INFO_SIMPLE is on: every record line with lights, replaced by green_line
-_SIMPLE_DROP = ("⏪ before the stop change", "⏩ after the stop change", "🧪 ", "🏦 ", "🕐 ", "🚦 ", "📊 ", "pair ",
+def record_block(key, symbol, side, now: float | None = None, window_ts: float | None = None) -> str:
+    """The record at the foot of an entry bell and of its TP1 ping, since the night of 2026-12-09 (user, on the one
+    block of that morning: "where is the green light emoji gone ?? and it is very short it should have the previous
+    one but a little shorter with it before the stop loss and after should be there as well. the right emoji is
+    essential"). The previous two lines are back, each with its light, and the bell's window has a line of its own:
+        ⏪ before the stop change: 🔴 shorts 54% / +0.12R (496)
+        ⏩ after the stop change (17 Nov): 🟢 shorts 80% / +0.57R (30)
+        🕐 21–01 PKT · on your list: 🟢 89% / +0.61R (19)
+    The rows are the bell's own closed desk seats of this class and side (the conviction revival without the star
+    revivals, the coin star gated: as his tables). Every light is bar_light, so 🟢 means his bar: GREEN_BAR or more
+    with the average trade above zero. The ⏪ line is left out when nothing closed before the change (the dip bell
+    began after it). A bell listed for the whole day has no window line. '' when the bell has no record of its own."""
+    try:
+        now = time.time() if now is None else float(now)
+        k, sd = str(key or ""), str(side or "").upper()
+        stock = is_stock(symbol)
+        rows = _own_rows(k, stock, now)
+        if rows is None or sd not in ("LONG", "SHORT"):
+            return ""
+        who = sd.lower() + "s"
+        mine = [(o, r) for s, o, r in rows if s == sd]
+        bef = _cell(r for o, r in mine if o < RULE_SINCE_TS)
+        aft = _cell(r for o, r in mine if o >= RULE_SINCE_TS)
+        win = tg_cells.window_of(now if window_ts is None else float(window_ts))    # a TP1 ping: the window the bell rang in
+        wins = green_windows(k, symbol, sd)
+        out = []
+        if bef:
+            out.append(f"⏪ before the stop change: {bar_light(bef)} {who} {_rec(bef)}")
+        out.append(f"⏩ {'dip entries ' if k in GREEN_FOLLOW else ''}after the stop change ({RULE_SINCE_LABEL}): {bar_light(aft)} {who} {_rec(aft)}"
+                   + (" · rings every hour, on your list" if wins == ALL_DAY else ""))
+        if wins != ALL_DAY:
+            wc = _cell(r for o, r in mine if o >= RULE_SINCE_TS and tg_cells.window_of(o) == win)
+            out.append(f"🕐 {win} PKT" + (" · on your list" if win in wins else "") + f": {bar_light(wc)} "
+                       + (_rec(wc) if wc else "no trade here yet"))
+        return "\n".join(out)
+    except Exception:
+        return ""
+
+
+# what comes off an entry card when INFO_SIMPLE is on: every record line the card was built with, replaced by one
+# block (record_block; green_line while INFO_LIGHTS is off)
+_SIMPLE_DROP = ("⏪ before the stop change", "⏩ after the stop change", "⏩ dip entries ", "🧪 ", "🏦 ", "🕐 ", "🚦 ", "📊 ", "pair ",
                 # the dip bell's own block (so with_record twice never stacks it)
                 "🟢 dip entries", "🟡 dip entries", "🔴 dip entries", "⚪ dip entries", "all windows: ")
 _SIMPLE_SWAP = ((" · 🟢 WITH THE MARKET", " · with the market"), (" · 🟡 BTC ABOVE ITS 50-DAY", " · BTC above its 50-day"))
@@ -592,6 +658,8 @@ def reply_line(tier: str, side, ts: float, now: float | None = None) -> str:
         win = tg_cells.window_of(float(ts))
         c = _cell(r for s, o, r in _stock_rows(str(tier), now)
                   if s == sd and o >= RULE_SINCE_TS and tg_cells.window_of(o) == win)
+        if INFO_LIGHTS:      # the bell's own window line, with its light
+            return f"🕐 {win} PKT, stock {sd.lower()}s since {RULE_SINCE_LABEL}: {bar_light(c)} " + (_rec(c) if c else "no trade here yet")
         head = f"📊 stock {sd.lower()}s · {win} PKT: "
         if not c:
             return head + f"no closed trade here since {RULE_SINCE_LABEL}"
@@ -1147,7 +1215,7 @@ def ping_stamp(key, symbol, side, ts: float) -> str:
     window cell on the ⏩ line is the window the bell rang in (`ts`); the records are as of now."""
     try:
         if INFO_SIMPLE:      # 🟢 2026-12-09: the same one block as the bell, as of now, for the window the bell rang in
-            gl = green_line(key, symbol, side, time.time(), window_ts=ts)
+            gl = (record_block if INFO_LIGHTS else green_line)(key, symbol, side, time.time(), window_ts=ts)
             return ("\n" + gl) if gl else ""
         if is_stock(symbol):
             ln = stock_line(STOCK_TIER.get(str(key), str(key)), side, ts)

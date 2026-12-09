@@ -2562,7 +2562,8 @@ TG_KR_PREMIUM = False      # ⚡🔮 KR-STRONG PREMIUM bell MUTED 2026-11-17 (us
 # window: tg_roster.GREEN). While TG_GREEN_ONLY is on, an entry bell rings only when its own switch is on AND its
 # class, side and the PKT window of the bell are on the list (_green below). The second leg × PRIME rings every hour
 # on coins; the stock dip bell rings when its own live cell is at or over 75%. Off the phone as a result, their
-# switches untouched and their records going on: 🏆 APEX V2 shorts and longs, ⭐✅🔥 star × take-now, the coin
+# switches untouched and their records going on: 🏆 APEX V2 outside its windows (on the list since the night of 9 Dec:
+# coins, shorts 01–05 / 09–13 / 17–21 / 21–01 PKT, longs 21–01 PKT), ⭐✅🔥 star × take-now, the coin
 # confirmed entry longs, the coin star 13–17 PKT ungated ring, and every window he did not list. The stop rule, the
 # TP1 HIT ping (it follows the bells that rang) and the demo are untouched. Revert: TG_GREEN_ONLY = False.
 TG_GREEN_ONLY = True
@@ -3256,7 +3257,7 @@ def cycle() -> None:
             _v2key = "apex_v2_short" if _sd2 == "SHORT" else "apex_v2_long"
             if ((TG_APEX_V2_SHORT if _sd2 == "SHORT" else (TG_APEX_V2_LONG and _sd2 == "LONG"))
                     and tg_roster.class_ok(_v2key, _sym2) and not _bstock_quiet(_sym2)
-                    and _green(_v2key, _sym2, _sd2)):   # 🟢 2026-12-09: APEX V2 is not on the green list
+                    and _green(_v2key, _sym2, _sd2)):   # 🟢 2026-12-09: on the green list since that night, coins: shorts 01–05 / 09–13 / 17–21 / 21–01 · longs 21–01
                 try:
                     _oks2, _ms2, _ids2 = tg.send_thread(_rule_card(
                         tg_roster.apex_v2_card(_sig2, _px2, _grd2, _gok2, time.time())

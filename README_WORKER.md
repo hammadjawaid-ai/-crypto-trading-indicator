@@ -1065,3 +1065,30 @@ asked whether all three go in one deploy: "Yes, deploy all".
   card carries that record. APEX V2 since the stop change (it is not on his list): coins shorts 82% / +0.36R (38),
   longs 50% / +0.10R (22); stocks shorts 76% / +0.60R (17), longs 40% / −0.28R (5); it has no bell on stocks.
 - Guard: `.tg_green_test.py` (107). The roster and dip guards updated for the new flag and the arm call.
+
+## 🟢 THE GREEN LIST, THAT NIGHT: THE BEFORE / AFTER LINES BACK WITH LIGHTS · APEX V2 ON THE LIST (2026-12-09)
+
+User 2026-12-09, on the one-block record of that morning: "where is the green light emoji gone ?? and it is very
+short it should have the previous one but a little shorter with it before the stop loss and after should be there as
+well. the right emoji is essential" · and after the APEX V2 tables since the stop change: "coins short apex v2 we
+deploy 01-05, 09-13, 17-21 and 21-01 · longs 21-01 only".
+
+- **The record at the foot of a bell** (`tg_roster.record_block`, through `with_record` and `ping_stamp` while
+  `INFO_LIGHTS` is on): `⏪ before the stop change: 🔴 shorts 54% / +0.12R (496)` /
+  `⏩ after the stop change (17 Nov): 🟢 shorts 80% / +0.57R (30)` / `🕐 21–01 PKT · on your list: 🟢 89% / +0.61R (19)`.
+  The rows are the bell's own closed desk seats of that class and side (the conviction revival without the star
+  revivals, the coin star gated, as his tables). The ⏪ line is left out when nothing closed before the change; a
+  bell listed for the whole day has no window line. The dip bell's block is the same shape for the dip entries
+  (`⏩ dip entries after the stop change …` / `🕐 <window> PKT: …`), which replaces the three-line block of the evening.
+- **One light, his bar** (`bar_light`): 🟢 `GREEN_BAR` (70%) or more with the average trade above zero · 🟡 60% to
+  the bar, or at the bar on a losing average · 🔴 under 60% · ⚪ no closed trade. It is read on the numbers as the bell
+  prints them (`_shown`), so 69.6% prints 70% and is 🟢: the emoji never disagrees with the number beside it. The ✅ /
+  ⚠️ mark of the morning is gone (the light says it). A stock star's thread replies carry the window line too.
+- **Still off the card** ("a little shorter"): the 🧪 replay lines, the older 🕐 clock stamps, the 🚦 gatekeeper
+  line, the pair-record line, the window lists, and the light in the header's market tag (it reads "with the
+  market" in words). `INFO_LIGHTS = False` prints the morning's block; `INFO_SIMPLE = False` the cards of 8 Dec.
+- **APEX V2 on the list, coins** (`GREEN`): shorts 01–05 / 09–13 / 17–21 / 21–01, longs 21–01, every APEX V2 fire
+  (`apex_v2_short` / `apex_v2_long`; the gated APEX V2 bell stays off the roster). Told to him: since the stop
+  change shorts are 82% / +0.36R (38) and longs 50% / +0.10R (22); three of the five windows hold under ten trades
+  (shorts 01–05 4, shorts 09–13 2, longs 21–01 7).
+- Guard: `.tg_green_test.py` (118).
