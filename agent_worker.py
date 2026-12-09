@@ -2575,6 +2575,15 @@ TG_GREEN_ONLY = True
 # and a week the server was down at the slot is sent at the next cycle.
 TG_GREEN_WEEKLY = True
 _GREEN_WEEKLY = {"due": 0.0, "fails": 0}     # in-memory: the next time to look, and failed sends of this slot
+# 📋 2026-12-09 night (user, on the table of what rings: "answer this on telegram buzz with data like winrates and
+# emjis so i know"): the list itself as two messages, stocks then coins (tg_roster.green_list_card): every bell on
+# the list with its ringing windows, a light and the live record on each. Sent once for the list as it stands (the
+# mark is a row in the signals stream tg_roster.LIST_STREAM whose tier is tg_roster.green_list_tag(), so a restart
+# sends nothing and a deploy that changes the list sends the new one). Asked whether it should also come under every
+# weekly check he chose "Yes: now only", so GREEN_LIST_WEEKLY is off (True = the two messages follow each Monday
+# check). It rides on TG_GREEN_ONLY: with the green list off there is no list to send.
+GREEN_LIST_WEEKLY = False
+_GREEN_LIST = {"done": False, "fails": 0}    # in-memory: this list is out (or given up after three failed sends)
 # 💥 the strong trigger on a tokenized stock: a bell of its own since 2026-12-09 (it is on his list: longs 01–05,
 # 05–09, 13–17 PKT · shorts 09–13). It had none: the 💥 TRIGGER bell was muted on 17 Sep. It rings when the desk
 # opens the tok:trig_strong seat, so the bell and the record are the same trades. Coins: no bell.
@@ -2700,6 +2709,9 @@ def _green_weekly(now) -> bool:
         if ok:
             store.record_signal(tg_roster.CHECK_STREAM, {"tier": "weekly", "slot": slot, "bar": tg_roster.GREEN_BAR}, ts=now)
             _GREEN_WEEKLY.update(due=slot + 7 * 86400, fails=0)
+            if GREEN_LIST_WEEKLY and TG_GREEN_ONLY and _green_list_send(now):     # 📋 the list under the check
+                store.record_signal(tg_roster.LIST_STREAM, {"tier": tg_roster.green_list_tag(), "why": "weekly"}, ts=now)
+                _GREEN_LIST.update(done=True, fails=0)
             return True
         _GREEN_WEEKLY["fails"] += 1
         if _GREEN_WEEKLY["fails"] >= 3:                               # give this slot up, in memory only
@@ -2707,6 +2719,49 @@ def _green_weekly(now) -> bool:
         return False
     except Exception as _gw_exc:
         print("  weekly green check error:", _gw_exc, flush=True)
+        return False
+
+
+def _green_list_send(now) -> bool:
+    """📋 Send the list messages (tg_roster.green_list_card: stocks, then coins). True when every part went out.
+    Never raises."""
+    try:
+        parts = tg_roster.green_list_card(float(now))
+        sent = bool(parts)
+        for _gl_part in parts:
+            ok, msg = tg.send(_gl_part)
+            print(f"  [green] list message sent={ok}" + ("" if ok else f" ({msg})"), flush=True)
+            if not ok:                      # the coins never go without the stocks before them
+                return False
+        return sent
+    except Exception as _gl_exc:
+        print("  green list send error:", _gl_exc, flush=True)
+        return False
+
+
+def _green_list_once(now) -> bool:
+    """📋 The list as it stands, once (see GREEN_LIST_WEEKLY): at the first cycle where the last row of the signals
+    stream tg_roster.LIST_STREAM does not carry the list's own tag. A restart finds the row and sends nothing; a
+    deploy that changes the list has a new tag and sends the new list. A failed send is tried again at the next
+    cycle, three times at most. True when the messages went out. Never raises."""
+    try:
+        if not TG_GREEN_ONLY or _GREEN_LIST["done"]:
+            return False
+        tag = tg_roster.green_list_tag()
+        last = store.recent_by_stream(tg_roster.LIST_STREAM, 1)        # the list last sent: is it this one?
+        if last and str(last[0].get("tier")) == tag:
+            _GREEN_LIST.update(done=True, fails=0)
+            return False
+        if _green_list_send(now):
+            store.record_signal(tg_roster.LIST_STREAM, {"tier": tag, "why": "the list as it stands"}, ts=float(now))
+            _GREEN_LIST.update(done=True, fails=0)
+            return True
+        _GREEN_LIST["fails"] += 1
+        if _GREEN_LIST["fails"] >= 3:                                 # give it up until the next restart
+            _GREEN_LIST["done"] = True
+        return False
+    except Exception as _glo_exc:
+        print("  green list once error:", _glo_exc, flush=True)
         return False
 
 
@@ -7611,6 +7666,7 @@ def cycle() -> None:
         except Exception as _rd29_exc:
             print("  revival dip tick error:", _rd29_exc, flush=True)
         _green_weekly(time.time())      # 🗓 2026-12-09: the weekly green list check (never raises)
+        _green_list_once(time.time())   # 📋 2026-12-09 night: the list itself, once for the list as it stands
         _ego_save()
         # 🎮 GEN 16 POOLS (user 2026-09-14: "we are taking trades
         # only on the following: 1. Early Lanes and Early Movers ·

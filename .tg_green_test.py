@@ -440,6 +440,7 @@ def restart():
     aw._GREEN_WEEKLY.update(due=0.0, fails=0)
 
 
+aw.GREEN_LIST_WEEKLY = False                                    # section 11 has the list under the check
 restart()
 T0 = at(9, 16, 30)                                              # a Wednesday: the first cycle after the deploy
 check("the first cycle after the deploy: this week's check has not gone out, so it goes now, and the ledger is marked",
@@ -466,6 +467,139 @@ restart()
 check("an error never leaves the function", aw._green_weekly(at(28, 9, 5)) is False and len(gsent) == 6)
 check("cycle() calls it once a cycle, after the dip watch", W.count("_green_weekly(time.time())") == 1
       and W.index("n_alerts += _rev_dip_tick(_live, time.time())") < W.index("_green_weekly(time.time())") < W.index("# 🎮 GEN 16 POOLS (user 2026-09-14"))
+
+print("11. the list itself as a message (user 2026-12-09: 'answer this on telegram buzz with data like winrates and emjis so i know')")
+tr._BELL_CACHE.clear(); tr._STOCK_CACHE.clear(); tr._CONV_CACHE.clear()
+LP = tr.green_list_card(CN)
+check("two messages, stocks then coins, each one Telegram message with balanced Markdown",
+      len(LP) == 2 and LP[0].startswith("📋 *YOUR GREEN LIST · 🏦 STOCKS* · Mon 14 Dec · 09:05 PKT\n") and LP[1].startswith("📋 *YOUR GREEN LIST · 🪙 COINS* · Mon 14 Dec · 09:05 PKT\n")
+      and all(len(x.encode("utf-16-le")) // 2 < 4096 and x.count("*") % 2 == 0 and "_" not in x and "`" not in x for x in LP), [len(x) for x in LP])
+check("the head: what the numbers are, the lights on his bar, and how many ringing windows are thin, before any row",
+      all(x.split("\n")[1] == "what rings now, with its record since 17 Nov (the stop change): win % / average R (closed trades)"
+          and x.split("\n")[2] == "🟢 70%+ with the average above zero · 🟡 60–70% or a losing average · 🔴 under 60% · ⚪ no trade yet" for x in LP)
+      and re.fullmatch(r"⚠️ \d+ of 17 ringing windows hold under 10 trades \(thin\): too few to trust yet", LP[0].split("\n")[3])
+      and re.fullmatch(r"⚠️ \d+ of 20 ringing windows hold under 10 trades \(thin\): too few to trust yet", LP[1].split("\n")[3]),
+      LP[0].split("\n")[:4] + LP[1].split("\n")[3:4])
+
+
+def stream_rows(part, cls, sd, key):
+    L = part.split("\n")
+    i = L.index(f"{'🔺' if sd == 'LONG' else '🔻'} *{cls.upper()} {sd}S*")
+    j = next(k for k in range(i + 1, len(L)) if L[k].startswith(tr.LIST_NAME[key]))
+    rows = []
+    for k in range(j + 1, len(L)):
+        if not L[k].startswith("• "):
+            break
+        rows.append(L[k])
+    return L[j], rows
+
+
+n_win, bad = 0, []
+for (cls, sd), d in tr.GREEN.items():
+    for key, wins in d.items():
+        head, rows = stream_rows(LP[0 if cls == "stock" else 1], cls, sd, key)
+        mine = [(o, r) for s_, o, r in (tr._green_rows(key, cls == "stock", CN) or []) if s_ == sd]
+        day = tr._cell(r for _, r in mine)
+        txt = lambda c: f"{tr.bar_light(c)} " + (tr._rec(c) if c else "no trade yet")
+        if wins == tr.ALL_DAY:
+            want = [f"• all 24h: {txt(day)}"]
+            okh = head.endswith(" · rings every hour")
+        else:
+            order = [w for w in tr.WINDOWS if w in wins]
+            n_win += len(order)
+            want = [f"• {w}: {txt(tr._cell(r for o, r in mine if tr.tg_cells.window_of(o) == w))}" for w in order] + [f"• all 24h, for reference: {txt(day)}"]
+            okh = head.endswith(" · rings " + ", ".join(order))
+        if rows != want or not okh:
+            bad.append((cls, sd, key, head, rows, want))
+check("every bell on the list sits under its class and side with exactly its ringing windows, each the bell's own cell with its light, then its whole day for reference",
+      not bad and n_win == 35 and sum(len(re.findall(r"(?m)^• \d\d–\d\d: ", x)) for x in LP) == 35, bad[:2])
+check("a listed window with no closed trade says so with ⚪; the whole day row is the side's record (section 10's APEX V2 seats)",
+      stream_rows(LP[1], "coin", "SHORT", "apex_v2_short") == ("🏆 *APEX V2* · rings 01–05, 09–13, 17–21, 21–01",
+                                                                 ["• 01–05: ⚪ no trade yet", "• 09–13: ⚪ no trade yet", "• 17–21: ⚪ no trade yet", "• 21–01: ⚪ no trade yet",
+                                                                  "• all 24h, for reference: 🟢 83% / +0.67R (12)"])
+      and stream_rows(LP[1], "coin", "LONG", "apex_v2_long") == ("🏆 *APEX V2* · rings 21–01", ["• 21–01: ⚪ no trade yet", "• all 24h, for reference: 🟢 100% / +1.00R (3, thin)"]),
+      stream_rows(LP[1], "coin", "SHORT", "apex_v2_short"))
+check("the coin star is named gated; the stock message ends with the dip entries by side; the coin message ends with the rule",
+      stream_rows(LP[1], "coin", "LONG", "elite_star")[0] == "⭐ *Elite star* (gated) · rings 21–01" and stream_rows(LP[0], "stock", "LONG", "elite_star")[0] == "⭐ *Elite star* · rings 09–13, 21–01"
+      and LP[0].split("\n")[-3:] == ["💎⚡🔻 *Revival dip* · rings under any stock revival that rang", "• longs: 🟡 67% / +0.33R (6, thin)", "• shorts: 🔴 33% / -0.33R (3, thin)"]
+      and LP[1].split("\n")[-1] == "The list changes only on your word. 🗓 The Monday check names any window that falls under the bar." and "Revival dip" not in LP[1],
+      LP[0].split("\n")[-3:])
+TAG = tr.green_list_tag()
+_G3 = tr.GREEN
+tr.GREEN = dict(_G3)
+tr.GREEN[("coin", "LONG")] = dict(_G3[("coin", "LONG")], apex_v2_long=frozenset({"17–21", "21–01"}))
+TAG2 = tr.green_list_tag()
+LP2 = tr.green_list_card(CN)
+tr.GREEN = _G3
+tr.GREEN_BAR, _bar = 75.0, tr.GREEN_BAR
+TAG3 = tr.green_list_tag()
+tr.GREEN_BAR = _bar
+check("the list's tag: the same list gives the same tag, a window more or another bar gives another",
+      re.fullmatch("[0-9a-f]{10}", TAG) and tr.green_list_tag() == TAG and len({TAG, TAG2, TAG3}) == 3
+      and stream_rows(LP2[1], "coin", "LONG", "apex_v2_long")[0] == "🏆 *APEX V2* · rings 17–21, 21–01", (TAG, TAG2, TAG3))
+
+gsent.clear(); glog.clear(); gfail[0] = False
+aw.store = types.SimpleNamespace(record_signal=lambda stream, p, ts=None: glog.insert(0, dict(p, stream=stream, ts=ts)),
+                                 recent_by_stream=lambda stream, limit=12: [r for r in glog if r["stream"] == stream][:limit])
+
+
+def restart2():
+    aw._GREEN_LIST.update(done=False, fails=0)
+
+
+restart2()
+check("the first cycle after the deploy: the two messages go, stocks then coins, and the ledger is marked with the list's tag",
+      aw._green_list_once(T0) is True and len(gsent) == 2 and gsent[0].startswith("📋 *YOUR GREEN LIST · 🏦 STOCKS*") and gsent[1].startswith("📋 *YOUR GREEN LIST · 🪙 COINS*")
+      and len(glog) == 1 and glog[0]["stream"] == tr.LIST_STREAM == "green_list" and glog[0]["tier"] == TAG and glog[0]["ts"] == T0, glog)
+check("the next cycles send nothing", aw._green_list_once(T0 + 600) is False and aw._green_list_once(T0 + 86400) is False and len(gsent) == 2)
+restart2()
+check("a restart sends nothing (the mark is in the ledger, not in memory)", aw._green_list_once(T0 + 3600) is False and len(gsent) == 2 and len(glog) == 1)
+tr.GREEN = dict(_G3)
+tr.GREEN[("coin", "LONG")] = dict(_G3[("coin", "LONG")], apex_v2_long=frozenset({"17–21", "21–01"}))
+restart2()
+check("a deploy that changes the list sends the new list once",
+      aw._green_list_once(T0 + 7200) is True and len(gsent) == 4 and "🏆 *APEX V2* · rings 17–21, 21–01" in gsent[3].split("\n") and glog[0]["tier"] == TAG2
+      and aw._green_list_once(T0 + 7800) is False and len(gsent) == 4)
+tr.GREEN = _G3
+restart2()
+check("and the deploy that takes the window off again sends the list as it stands", aw._green_list_once(T0 + 9000) is True and len(gsent) == 6 and glog[0]["tier"] == TAG and len(glog) == 3)
+gsent.clear(); glog.clear(); gfail[0] = True
+restart2()
+res = [aw._green_list_once(T0 + 600 * i) for i in range(5)]
+check("a failed send stops at the stocks message, is tried again at the next cycle, three times, and is never marked as sent",
+      res == [False] * 5 and len(gsent) == 3 and all(x.startswith("📋 *YOUR GREEN LIST · 🏦 STOCKS*") for x in gsent) and glog == [])
+gfail[0] = False
+restart2()
+check("after a restart the unsent list still goes", aw._green_list_once(T0 + 7200) is True and len(gsent) == 5 and len(glog) == 1)
+aw.TG_GREEN_ONLY = False
+gsent.clear(); glog.clear()
+restart2()
+check("with the green list switched off there is no list to send", aw._green_list_once(T0) is False and gsent == [] and glog == [])
+aw.TG_GREEN_ONLY = True
+aw.GREEN_LIST_WEEKLY = True
+restart(); restart2()
+check("under the weekly check: the check, then the two list messages, both marked; the same cycle's own look sends nothing more",
+      aw._green_weekly(at(14, 9)) is True and len(gsent) == 3 and gsent[0].startswith("🗓 *WEEKLY GREEN LIST CHECK*") and gsent[1].startswith("📋 *YOUR GREEN LIST · 🏦 STOCKS*")
+      and gsent[2].startswith("📋 *YOUR GREEN LIST · 🪙 COINS*") and [r["stream"] for r in glog] == ["green_list", "green_check"] and glog[0]["tier"] == TAG
+      and aw._green_list_once(at(14, 9)) is False and len(gsent) == 3, [r["stream"] for r in glog])
+aw.GREEN_LIST_WEEKLY = False
+gsent.clear(); glog.clear()
+restart()
+check("GREEN_LIST_WEEKLY off: the weekly check goes alone", aw._green_weekly(at(21, 9)) is True and len(gsent) == 1 and [r["stream"] for r in glog] == ["green_check"])
+aw.GREEN_LIST_WEEKLY = True
+aw.store = types.SimpleNamespace()
+restart2()
+check("an error never leaves the function", aw._green_list_once(T0) is False and aw._green_list_send("x") is False)
+_card = tr.green_list_card
+tr.green_list_card = lambda now=None: []
+aw.store = types.SimpleNamespace(record_signal=lambda stream, p, ts=None: glog.insert(0, dict(p, stream=stream, ts=ts)), recent_by_stream=lambda stream, limit=12: [])
+gsent.clear(); glog.clear()
+restart2()
+check("an empty card (an error while building it) is not a send and is not marked", aw._green_list_once(T0) is False and gsent == [] and glog == [])
+tr.green_list_card = _card
+check("the default: the list does not follow the weekly check (asked, he chose 'Yes: now only')", re.search(r"(?m)^GREEN_LIST_WEEKLY = False[ ]*$", W) is not None)
+check("cycle() looks once a cycle, right after the weekly check", W.count("_green_list_once(time.time())") == 1
+      and W.index("_green_weekly(time.time())") < W.index("_green_list_once(time.time())") < W.index("# 🎮 GEN 16 POOLS (user 2026-09-14"))
 
 print(f"\n{PASS} passed, {len(FAIL)} failed")
 for f in FAIL:

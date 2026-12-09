@@ -782,6 +782,84 @@ def green_check(now: float | None = None) -> str:
     return "\n".join(lines)
 
 
+# ───────── 📋 the list itself as a message (the night of 2026-12-09) ─────────
+# User 2026-12-09, on the table of what rings: "answer this on telegram buzz with data like winrates and emjis so i
+# know". Two messages, stocks then coins: every bell on his list with the PKT windows it rings in, each window with
+# the light and the record a bell prints for it (the bell's own closed desk seats of that class and side since the
+# stop rule), and the bell's whole day beside them for reference. The worker sends them once for the list as it
+# stands: green_list_tag is its "already sent" mark, so a deploy that changes the list sends the new one and a
+# restart sends nothing. Not under the weekly check: he chose "now only" (agent_worker.GREEN_LIST_WEEKLY).
+LIST_STREAM = "green_list"             # signals stream: one row per list sent (tier = green_list_tag())
+LIST_ORDER = {"stock": ("conv_revival", "trig_strong", "elite_star", "elite_confirm"),
+              "coin": ("leg2_prime", "conv_revival", "elite_star", "elite_confirm", "prime_trig", "apex_v2_short", "apex_v2_long")}
+LIST_NAME = {"conv_revival": "💎⚡ *Conviction revival*", "trig_strong": "💥 *Strong trigger*", "elite_star": "⭐ *Elite star*",
+             "elite_confirm": "💎✅ *Confirmed entry*", "prime_trig": "💥🥇 *PRIME × strong trigger*",
+             "leg2_prime": "🔥🥇 *Second leg × PRIME*", "apex_v2_short": "🏆 *APEX V2*", "apex_v2_long": "🏆 *APEX V2*"}
+
+
+def green_list_tag() -> str:
+    """A short tag of the list as it stands (its bells, windows, the bar, the dip rule). The same list gives the same
+    tag on every run, so the worker can tell 'this list was already sent' across restarts."""
+    import hashlib
+    body = repr(sorted((c, s, k, tuple(w for w in WINDOWS if w in ws)) for (c, s), d in GREEN.items() for k, ws in d.items()))
+    body += f"|{GREEN_BAR:g}|{sorted(GREEN_FOLLOW.items())}"
+    return hashlib.sha1(body.encode("utf-8")).hexdigest()[:10]
+
+
+def green_list_card(now: float | None = None) -> list:
+    """📋 [stocks message, coins message]: what rings, with the light and the record of every ringing window, read
+    live from the desk. Each is one Telegram message. Never raises ([] on an error)."""
+    try:
+        now = time.time() if now is None else float(now)
+        stamp = f"{time.strftime('%a %d %b', time.gmtime(now + 5 * 3600))} · {_hm(now)} PKT"
+        bar = f"{GREEN_BAR:.0f}%"
+
+        def rec(c):
+            return f"{bar_light(c)} " + (_rec(c) if c else "no trade yet")
+
+        out = []
+        for cls, head in (("stock", "🏦 STOCKS"), ("coin", "🪙 COINS")):
+            body, cells, thin = [], 0, 0
+            for sd, mark in (("LONG", "🔺"), ("SHORT", "🔻")):
+                listed = GREEN.get((cls, sd), {})
+                part = []
+                for key in LIST_ORDER[cls]:
+                    wins = listed.get(key)
+                    if not wins:
+                        continue
+                    mine = [(o, r) for s, o, r in (_green_rows(key, cls == "stock", now) or []) if s == sd]
+                    day = _cell(r for _, r in mine)
+                    name = LIST_NAME.get(key, f"*{key}*") + (" (gated)" if (key == "elite_star" and cls == "coin") else "")
+                    if wins == ALL_DAY:
+                        part += [f"{name} · rings every hour", f"• all 24h: {rec(day)}"]
+                        cells, thin = cells + 1, thin + (1 if (not day or day[2] < tg_cells.THIN_N) else 0)
+                        continue
+                    part.append(f"{name} · rings " + ", ".join(w for w in WINDOWS if w in wins))
+                    for w in WINDOWS:
+                        if w in wins:
+                            c = _cell(r for o, r in mine if tg_cells.window_of(o) == w)
+                            part.append(f"• {w}: {rec(c)}")
+                            cells, thin = cells + 1, thin + (1 if (not c or c[2] < tg_cells.THIN_N) else 0)
+                    part.append(f"• all 24h, for reference: {rec(day)}")
+                if part:
+                    body += ["", f"{mark} *{cls.upper()} {sd}S*"] + part
+            if cls == "stock" and GREEN_FOLLOW:
+                dips = _green_rows("revival_dip", True, now) or []
+                body += ["", "💎⚡🔻 *Revival dip* · rings under any stock revival that rang"]
+                for sd in ("LONG", "SHORT"):
+                    body.append(f"• {sd.lower()}s: {rec(_cell(r for s, _, r in dips if s == sd))}")
+            lines = [f"📋 *YOUR GREEN LIST · {head}* · {stamp}",
+                     f"what rings now, with its record since {RULE_SINCE_LABEL} (the stop change): win % / average R (closed trades)",
+                     f"🟢 {bar}+ with the average above zero · 🟡 {RED_UNDER:.0f}–{bar[:-1]}% or a losing average · 🔴 under {RED_UNDER:.0f}% · ⚪ no trade yet",
+                     f"⚠️ {thin} of {cells} ringing windows hold under {tg_cells.THIN_N} trades (thin): too few to trust yet"]
+            out.append("\n".join(lines + body))
+        if out:
+            out[-1] += "\n\nThe list changes only on your word. 🗓 The Monday check names any window that falls under the bar."
+        return out
+    except Exception:
+        return []
+
+
 def stock_trigger_card(a: dict, px: float, now: float) -> str:
     """💥 STRONG TRIGGER on a tokenized stock (a bell since 2026-12-09, in the green-list windows): the armed level
     broke, entered at the break. a = the armed level's dict (symbol, base, side, stop, tp1, tp2, trigger, conf)."""

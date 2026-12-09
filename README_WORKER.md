@@ -1092,3 +1092,20 @@ deploy 01-05, 09-13, 17-21 and 21-01 · longs 21-01 only".
   change shorts are 82% / +0.36R (38) and longs 50% / +0.10R (22); three of the five windows hold under ten trades
   (shorts 01–05 4, shorts 09–13 2, longs 21–01 7).
 - Guard: `.tg_green_test.py` (118).
+
+## 📋 THE GREEN LIST AS A MESSAGE (2026-12-09, night)
+
+User 2026-12-09, on the table of what rings: "answer this on telegram buzz with data like winrates and emjis so i
+know". Asked whether it should also follow every Monday check: "Yes: now only".
+
+- `tg_roster.green_list_card(now)` builds two messages, stocks then coins: every bell on the list under its class
+  and side, the PKT windows it rings in, and for each window the light and the record a bell prints for it (the
+  bell's own closed desk seats of that class and side since the stop rule), then the bell's whole day for reference.
+  The head of each message says how many ringing windows hold under ten trades. The stock message ends with the dip
+  entries by side.
+- `agent_worker._green_list_once` sends them at the first cycle where the last row of the signals stream
+  `green_list` does not carry `tg_roster.green_list_tag()` (a short hash of the list, the bar and the dip rule). A
+  restart sends nothing; a deploy that changes the list sends the list as it stands. A failed send stops at the
+  stocks message and is tried three times. It rides on `TG_GREEN_ONLY`.
+- `GREEN_LIST_WEEKLY = False`: the list does not follow the weekly check. True = it does.
+- Guard: `.tg_green_test.py` (138).
