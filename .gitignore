@@ -63,3 +63,5 @@ longterm_data/_live/
 
 # 🔔 phone-side bell switches (state, never committed)
 .tg_switches.json
+# the worker's Telegram send log (server state, never committed)
+.tg_send_log.json

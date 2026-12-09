@@ -2718,6 +2718,11 @@ def _green(key, symbol, side, now=None, rang=None) -> bool:
         ok, why = False, f"green list error: {_gr_exc}"
     if not ok:
         print(f"  [green] {key} {symbol} {side} not sent: {why}", flush=True)
+        try:    # 📮 2026-12-10: the send log on the Bells page says why a bell stayed off the phone
+            tg.log_event("silent", f"{tg_roster.LABEL.get(str(key), str(key))} — "
+                                   f"{str(symbol or '').replace('USDT', '')} {str(side or '').upper()}", why)
+        except Exception:
+            pass
     return bool(ok)
 
 

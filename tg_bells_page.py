@@ -31,6 +31,63 @@ def _rec(c: dict | None) -> str:
     return f"<b>{c['win'] * 100:.0f}%</b> · <span style='color:{col}'>{c['r']:+.2f}R</span> · {c['n']}"
 
 
+def _pkt(ts) -> str:
+    return time.strftime("%d %b %H:%M", time.gmtime(float(ts or 0) + 5 * 3600))
+
+
+def _ago(sec: float) -> str:
+    sec = max(0.0, float(sec))
+    return f"{sec / 60:.0f} min ago" if sec < 5400 else f"{sec / 3600:.1f} h ago" if sec < 172800 else f"{sec / 86400:.0f} days ago"
+
+
+def send_summary(rows: list, keys: bool, now: float) -> tuple:
+    """-> (mark, line, counts): the one line at the head of the 📮 block and the last 24 hours in numbers.
+    rows = telegram_notify.read_log() (oldest first); keys = whether this server holds the Telegram keys."""
+    sends = [r for r in rows if r.get("kind") in ("sent", "failed")]
+    day = [r for r in rows if now - float(r.get("ts") or 0) <= 86400]
+    counts = {k: sum(1 for r in day if r.get("kind") == k) for k in ("sent", "failed", "silent")}
+    if not keys:
+        return "❌", "The Telegram keys are missing on this server: nothing can be sent.", counts
+    if not sends:
+        return "⚪", "No message has been handed to Telegram since this log began: the next one shows here.", counts
+    last = sends[-1]
+    age = _ago(now - float(last.get("ts") or 0))
+    if last.get("kind") == "sent":
+        return "✅", f"Telegram accepted the last message {age}: {last.get('head') or ''}", counts
+    run = 0
+    for r in reversed(sends):
+        if r.get("kind") != "failed":
+            break
+        run += 1
+    return "❌", (f"Telegram refused the last {run} message{'s' if run != 1 else ''} (latest {age}): "
+                 f"{last.get('msg') or 'no reason given'}"), counts
+
+
+def _send_block() -> None:
+    """📮 What Telegram answered (2026-12-10): the worker's own log of the messages it handed to Telegram and of the
+    bells the green list kept off the phone. One small file read; nothing is sent from here."""
+    try:
+        import telegram_notify as tgn
+        rows, keys = tgn.read_log(), tgn.enabled()
+    except Exception as exc:
+        st.caption(f"📮 The send log could not be read: {exc}")
+        return
+    now = time.time()
+    mark, line, c = send_summary(rows, keys, now)
+    col = "#1f9d55" if mark == "✅" else "#d64545" if mark == "❌" else "#888"
+    st.markdown(f"<div style='font-size:.9rem;margin:0 0 6px;padding:8px 10px;border-left:3px solid {col};background:rgba(128,128,128,.08)'>"
+                f"<b>📮 What Telegram answered</b><br>{mark} {html.escape(line)}<br>"
+                f"<span style='opacity:.75'>last 24 hours: accepted {c['sent']} · refused {c['failed']} · "
+                f"kept off the phone by your list {c['silent']}</span></div>", unsafe_allow_html=True)
+    if rows:
+        with st.expander(f"the last {min(len(rows), 60)} rows, newest first", expanded=False):
+            word = {"sent": "✅ sent", "failed": "❌ refused", "silent": "🔕 off the list"}
+            st.text("\n".join(
+                f"{_pkt(r.get('ts'))} PKT · {word.get(r.get('kind'), r.get('kind'))} · {r.get('head') or ''}"
+                + (f" · {r.get('msg')}" if r.get("kind") != "sent" and r.get("msg") else "")
+                for r in reversed(rows[-60:])))
+
+
 def render(admin: bool = False) -> None:
     st.markdown("<div style='font-size:1.7rem;font-weight:800;letter-spacing:-.02em'>🔔 Telegram Bells</div>"
                 "<div style='opacity:.7;font-size:.88rem;margin:2px 0 10px'>The phone roster since 17 Nov: bells marked 🏦 ring on tokenized stocks "
@@ -49,6 +106,7 @@ def render(admin: bool = False) -> None:
                 unsafe_allow_html=True)
     st.caption("A win is a trade that closed above zero. The desk's R runs about 0.11 to 0.16R generous (10 Nov audit), so read "
                "+0.1R as roughly break-even. Small counts are noise: under about 30 trades a win rate says little.")
+    _send_block()
     try:
         recs = _records()
     except Exception as exc:

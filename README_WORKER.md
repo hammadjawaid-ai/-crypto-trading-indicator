@@ -1134,3 +1134,24 @@ trigger x kronos bell for stocks and deploy and also for coins".
   coin longs were 60% / −0.02R (227) and the stock record is 12 trades. The stream was found by scanning about 45
   desk tiers after the fact, and the coin bell is about ten fires a day.
 - Guard: `.tg_green_test.py` (155, section 12).
+
+## 📮 THE SEND LOG: WHAT TELEGRAM ANSWERED (2026-12-10)
+
+User 2026-12-10, 8.5 hours after the first green list deploy: "I havent recieved a single buzz after the change please
+check and confirm on telegram its not buzzing any signal that we confirmed to deploy". Asked whether the 📋 list
+reached him: "Nothing arrived". The only trace of what Telegram answered was a line in the server's console, which
+only Render keeps, so the cause could not be read from the app. Asked to deploy the log: "Deploy it".
+
+- **What is written** (`telegram_notify.log_event`, file `.tg_send_log.json` in the state folder): one row for every
+  message the worker hands to Telegram: `sent` (accepted) or `failed` with Telegram's own words, written in
+  `send_thread`, the one funnel every send goes through; and one row for every entry bell the green list keeps off
+  the phone: `silent` with the reason, written in `agent_worker._green`. A row = time, kind, the first line of the
+  message, the result. The last 80 sends and the last 60 silent bells are kept, trimmed apart so a run of silent
+  bells never pushes a send out. The bot token and the chat ids are taken out of every result text.
+- **Where it is read**: the 🔔 Telegram Bells page, above the bells (`tg_bells_page._send_block`): one line (✅
+  Telegram accepted the last message N min ago · ❌ Telegram refused the last N messages, with the reason · ❌ the
+  keys are missing on this server · ⚪ nothing handed to Telegram yet), the last 24 hours in three counts, and the
+  last 60 rows in a closed expander. One small file read; the page sends nothing.
+- **What it changes**: nothing in what rings. No bell, window, card, switch or record is touched; `send` returns what
+  it returned. Rows are written only where the keys exist, so a laptop or a test writes none.
+- Guard: `.tg_sendlog_test.py` (21).
