@@ -1009,7 +1009,7 @@ buzz a little more precise there are too many green red yellow, so keep it very 
 - **The dip bell** ("Dip entry bells for both long and short as per the green signals only") has no fixed windows:
   it rings when its own cell (stock, that side, the window of the dip) is at or over 75% with an average R above
   zero, read live. On 9 Dec that is longs 09–13 / 13–17 / 17–21 (one trade each) and no short window. Its card says
-  the revival "fired at", since the revival itself may have been silent.
+  the revival "fired at", since the revival itself may have been silent. **Superseded the same evening: see the next section.**
 - **💥 Strong trigger on stocks: a new bell** (`TG_TRIG_STRONG_STOCK`, `tg_roster.stock_trigger_card`). It had none
   (the 💥 TRIGGER bell was muted on 17 Sep). It rings when the desk opens the `tok:trig_strong` seat, so the bell and
   the record are the same trades; it takes the stop rule's stop and the TP1 HIT ping like every other bell.
@@ -1031,3 +1031,37 @@ buzz a little more precise there are too many green red yellow, so keep it very 
   The weekly change of the list is not automatic: nothing moves a window on or off without his word.
 - Guard: `.tg_green_test.py` (71). `.tg_roster_test.py`, `.revival_dip_test.py` pin `INFO_SIMPLE` / `TG_GREEN_ONLY`
   off to keep guarding the earlier mechanism; `.tg_switches_test.py` counts one bell without a switch.
+
+## 🟢 THE GREEN LIST, THE SAME EVENING: THE DIP BELL FOLLOWS ITS REVIVAL · THE BAR AT 70% · THE WEEKLY CHECK (2026-12-09)
+
+User 2026-12-09, after the first build was live: "'ring under any revival that rang' with the indicator of light
+attached to it · deploy that too for dip entry" · "The worker sends it weekly … switch to 70% instead of 75" ·
+asked whether all three go in one deploy: "Yes, deploy all".
+
+- **The dip bell follows its revival's bell** (`tg_roster.GREEN_FOLLOW`, `green_ok(..., rang=)`). It no longer waits
+  for its own window to be at the bar. When a stock conviction revival is recorded, the worker stamps the dip watch
+  with whether that revival's own bell went out (`_rev_dip_arm(..., rang=)`, the `_bell9` result
+  `sent-standalone-stock`); the dip bell rings only under a revival that rang (`_rev_dip_tick`, `_rev_dip_rang`). A
+  watch armed before the stamp existed is decided from the rang-bell log (a `conv_revival` row on the same name and
+  side within 15 minutes). A dip under a silent revival is still recorded and seated (`tok:revival_dip`). Its side
+  switches (`TG_REVIVAL_DIP_LONG` / `_SHORT`) still mute it; with `TG_GREEN_ONLY` off every dip rings as before.
+- **One light on the dip card** (`bar_light`, `_follow_line`): the block is about the DIP entries themselves,
+  `🟢 dip entries · stock longs · 09–13 PKT` / `100% won · +1.03R · 1 trade since 17 Nov (few)` /
+  `all windows: 57% won · +0.23R · 14 trades`. The light reads the cell of that side in the window of the dip:
+  🟢 at or over the bar with an average R above zero · 🟡 60% to the bar, or at the bar on a losing average ·
+  🔴 under 60% · ⚪ no closed trade. The light never decides the ring. The other bells keep their ✅ / ⚠️ mark.
+- **The bar is 70%** (`GREEN_BAR`), one number wherever it is read: the mark on every bell, the dip light, the
+  weekly check. At 70% no window on his list was under the bar on the 9 Dec ledger.
+- **The weekly check** (`TG_GREEN_WEEKLY`, `agent_worker._green_weekly`, `tg_roster.green_check`). Every Monday
+  09:00 PKT, at the first cycle at or after the slot, the worker sends one message read from its own ledger: the
+  windows on his list now under the bar, the windows not on his list now at the bar or over it with 10 or more
+  trades (the bells that can ring on that class: on coins also APEX V2 and star × take-now), how many more are at
+  the bar on fewer trades, and the dip entries' record by side. The mark that a slot was sent is a row in the
+  signals stream `green_check`, so a restart never sends it twice; a week the server was down at the slot goes at
+  the next cycle; a failed send is tried three times. The first one goes at the first cycle after this deploy.
+  Nothing moves on or off the list by itself.
+- **Told to him.** On the 9 Dec ledger the dip entries are stock longs 57% / +0.23R (14) and stock shorts
+  12% / −0.65R (17): with this rule the short dip bells ring again under the short revivals on his list, and their
+  card carries that record. APEX V2 since the stop change (it is not on his list): coins shorts 82% / +0.36R (38),
+  longs 50% / +0.10R (22); stocks shorts 76% / +0.60R (17), longs 40% / −0.28R (5); it has no bell on stocks.
+- Guard: `.tg_green_test.py` (107). The roster and dip guards updated for the new flag and the arm call.

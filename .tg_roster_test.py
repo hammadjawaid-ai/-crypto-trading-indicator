@@ -285,7 +285,7 @@ want = {"TG_CONFIRM_STOCK": True, "TG_STAR_STOCK": True, "TG_CONV_REVIVAL": True
         "TG_STAR_APEXV2": False, "TG_CONV_PRIME": False, "TG_APEX_V2_GATED": False, "TG_GO_LIVE": False, "TG_TRIGKR_PRIME": False, "TG_ARRIVAL_T1": False,
         "TG_NEAR90": False, "TG_FREEZE": False,
         "TG_APEX_V2_LONG": True, "TG_CONFIRM_COIN": True, "TG_CONV_REVIVAL_COIN": True,      # the three coin bells of 2026-11-23
-        "TG_REVIVAL_DIP_LONG": True, "TG_REVIVAL_DIP_SHORT": True, "TG_GREEN_ONLY": True, "TG_TRIG_STRONG_STOCK": True}      # the stock revival dip bell, a switch a side (2026-11-29)
+        "TG_REVIVAL_DIP_LONG": True, "TG_REVIVAL_DIP_SHORT": True, "TG_GREEN_ONLY": True, "TG_GREEN_WEEKLY": True, "TG_TRIG_STRONG_STOCK": True}      # the stock revival dip bell, a switch a side (2026-11-29)
 check("the roster's defaults", d == want, {k: (d.get(k), v) for k, v in want.items() if d.get(k) != v})
 check("the star's gate and the 13–17 window", re.search(r"^TG_GATES = True$", W, re.M) and re.search(r"^STAR_UNGATED_1317 = True\b", W, re.M))
 tmp = tempfile.mkdtemp(prefix="tgsw_")

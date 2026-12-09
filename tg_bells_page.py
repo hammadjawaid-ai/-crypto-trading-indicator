@@ -41,10 +41,10 @@ def render(admin: bool = False) -> None:
                 "(first switch below); everything else keeps recording in silence. "
                 "<b>Stocks, longs:</b> conviction revival 01–05, 05–09, 13–17 · strong trigger 01–05, 05–09, 13–17 · star 09–13, 21–01 · "
                 "confirmed entry 09–13, 13–17, 21–01. <b>Stocks, shorts:</b> conviction revival 01–05, 13–17, 21–01 · strong trigger 09–13 · "
-                "confirmed entry 09–13, 21–01. <b>Stock dip bell:</b> either side, only while its own window is at 75% or more. "
+                "confirmed entry 09–13, 21–01. <b>Stock dip bell:</b> either side, under any conviction revival that rang, with one light for the dip entries' own record (🟢 70% or more with the average trade above zero · 🟡 60 to 70% · 🔴 under 60%). "
                 "<b>Coins:</b> second leg × PRIME every hour. <b>Coins, longs:</b> conviction revival 13–17, 21–01 · gated star 21–01 · "
                 "PRIME × strong trigger 21–01, 01–05. <b>Coins, shorts:</b> PRIME × strong trigger 01–05, 05–09, 09–13, 21–01 · "
-                "conviction revival 09–13, 21–01 · confirmed entry 21–01 · gated star 09–13.</div>",
+                "conviction revival 09–13, 21–01 · confirmed entry 21–01 · gated star 09–13. <b>Your bar is 70%:</b> each bell prints its own window's record against it, and every Monday 09:00 PKT the worker sends one check of the list (windows on it now under 70%, windows off it now at 70% or more). Nothing moves on or off the list by itself.</div>",
                 unsafe_allow_html=True)
     st.caption("A win is a trade that closed above zero. The desk's R runs about 0.11 to 0.16R generous (10 Nov audit), so read "
                "+0.1R as roughly break-even. Small counts are noise: under about 30 trades a win rate says little.")
@@ -64,7 +64,7 @@ def render(admin: bool = False) -> None:
                  else "<span style='background:#5b6472;color:#fff;border-radius:999px;padding:2px 9px;font-size:.72rem;font-weight:700'>SILENT · no switch</span>") if r["on"] is None
                 else "<span style='background:#1f9d55;color:#fff;border-radius:999px;padding:2px 9px;font-size:.72rem;font-weight:700'>RINGING</span>" if r["on"]
                 else "<span style='background:#b02a2a;color:#fff;border-radius:999px;padding:2px 9px;font-size:.72rem;font-weight:700'>MUTED</span>")
-        if r["flag"] == "TG_GREEN_ONLY":     # 🟢 the master switch is a rule, not a bell: ON / OFF, never RINGING / MUTED
+        if r["flag"] in ("TG_GREEN_ONLY", "TG_GREEN_WEEKLY"):     # 🟢 🗓 a rule and a weekly message, not bells: ON / OFF, never RINGING / MUTED
             chip = (f"<span style='background:{'#1f9d55' if r['on'] else '#b02a2a'};color:#fff;border-radius:999px;padding:2px 9px;"
                     f"font-size:.72rem;font-weight:700'>{'ON' if r['on'] else 'OFF'}</span>")
         body = ("<table style='font-size:.84rem;line-height:1.6;border-collapse:collapse;width:100%;margin-top:4px'>"
@@ -76,7 +76,8 @@ def render(admin: bool = False) -> None:
         box = st.container(border=True)
         box.markdown(f"<div style='font-weight:700;font-size:1rem'>{html.escape(r['label'])} &nbsp;{chip}</div>{note}{body}", unsafe_allow_html=True)
         if admin and r["flag"]:
-            new = box.toggle("Only the green list rings" if r["flag"] == "TG_GREEN_ONLY" else "Ring on the phone",
+            new = box.toggle("Only the green list rings" if r["flag"] == "TG_GREEN_ONLY"
+                             else "Send the weekly check" if r["flag"] == "TG_GREEN_WEEKLY" else "Ring on the phone",
                              value=bool(r["on"]), key=f"tgsw_{r['flag']}")
             if new != bool(r["on"]):
                 if ts.set_switch(r["flag"], new):

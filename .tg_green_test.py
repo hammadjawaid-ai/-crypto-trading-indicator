@@ -56,7 +56,8 @@ def rings(key, sym, side):
 
 
 print("1. the list, exactly as he gave it")
-check("the bar is 75% and the simple record is on", tr.GREEN_BAR == 75.0 and tr.INFO_SIMPLE is True)
+check("the bar is 70% (his word the same evening: 'switch to 70% instead of 75') and the simple record is on",
+      tr.GREEN_BAR == 70.0 and tr.INFO_SIMPLE is True)
 check("stocks, longs: conviction revival 01–05 / 05–09 / 13–17", rings("conv_revival", STK, "LONG") == {"01–05", "05–09", "13–17"})
 check("stocks, longs: strong trigger 01–05 / 05–09 / 13–17", rings("trig_strong", STK, "LONG") == {"01–05", "05–09", "13–17"})
 check("stocks, longs: star 21–01 and 09–13", rings("elite_star", STK, "LONG") == {"21–01", "09–13"})
@@ -117,14 +118,14 @@ NOW = at(9, 6, 10)
 ln = tr.green_line("trig_strong", STK, "LONG", NOW)
 check("a listed cell: who, the window, on your list", ln.split("\n")[0] == "📊 stock longs · 05–09 PKT · on your list", ln)
 check("its own closed seats only (this class, side, window, since 17 Nov; VOID, the coin tier and the other side left out)",
-      ln.split("\n")[1] == "75% won · +0.23R · 4 trades since 17 Nov (few) · ✅ meets your 75% bar", ln)
+      ln.split("\n")[1] == "75% won · +0.23R · 4 trades since 17 Nov (few) · ✅ meets your 70% bar", ln)
 check("one mark only, no light", not re.search("🟢|🟡|🔴|⚪", ln) and ln.count("\n") == 1)
 ln = tr.green_line("elite_confirm", STK, "LONG", at(9, 22))
-check("under the bar says so", ln.split("\n")[1] == "50% won · -0.25R · 2 trades since 17 Nov (few) · ⚠️ under your 75% bar", ln)
+check("under the bar says so", ln.split("\n")[1] == "50% won · -0.25R · 2 trades since 17 Nov (few) · ⚠️ under your 70% bar", ln)
 ln = tr.green_line("elite_confirm", STK, "SHORT", at(9, 22))
-check("75% won on a losing average is not a pass", ln.split("\n")[1].endswith("⚠️ 75%+ won but the average trade lost"), ln)
+check("75% won on a losing average is not a pass", ln.split("\n")[1].endswith("⚠️ 70%+ won but the average trade lost"), ln)
 ln = tr.green_line("leg2_prime", COIN, "LONG", NOW)
-check("a whole-day bell prints the side's record for every hour", ln == "📊 coin longs · every hour · on your list\n100% won · +0.20R · 3 trades since 17 Nov (few) · ✅ meets your 75% bar", ln)
+check("a whole-day bell prints the side's record for every hour", ln == "📊 coin longs · every hour · on your list\n100% won · +0.20R · 3 trades since 17 Nov (few) · ✅ meets your 70% bar", ln)
 ln = tr.green_line("trig_strong", STK, "LONG", at(9, 10))
 check("a window that is not on the list is not called listed, and an empty cell says so",
       ln == "📊 stock longs · 09–13 PKT\nno closed trade here since 17 Nov", ln)
@@ -144,23 +145,46 @@ check("the conviction cell holds the conviction revival only", tr.green_cell("co
 check("the demo's light still reads the whole tier (nothing of the demo moved)", tr.demo_light("go_revived", STK, "LONG", NOW, NOW)[1] == "05–09 PKT longs 50% (2, thin)",
       tr.demo_light("go_revived", STK, "LONG", NOW, NOW))
 
-print("4. the dip bell: its own live cell, 75% and an average above zero")
-check("no closed trade in the window: silent", tr.green_ok("revival_dip", STK, "LONG", at(9, 10)) == (False, "stock longs 09–13 PKT has no closed trade yet"))
+print("4. the dip bell: it follows its revival's bell, and carries one light")
+# user 2026-12-09 evening: "ring under any revival that rang" · "with the indicator of light attached to it"
+check("it rings under a revival that rang, in any window, whatever its own record",
+      tr.green_ok("revival_dip", STK, "LONG", at(9, 10), rang=True)[0] is True and tr.green_ok("revival_dip", STK, "SHORT", at(9, 18), rang=True)[0] is True)
+check("it is silent under a revival that did not ring, and says why",
+      tr.green_ok("revival_dip", STK, "LONG", at(9, 10), rang=False) == (False, "stock longs: its 💎⚡ CONVICTION REVIVAL did not ring on the phone"),
+      tr.green_ok("revival_dip", STK, "LONG", at(9, 10), rang=False))
+check("not known whether the revival rang = silent", tr.green_ok("revival_dip", STK, "LONG", at(9, 10))[0] is False
+      and "not known" in tr.green_ok("revival_dip", STK, "LONG", at(9, 10))[1])
+check("never on a coin", tr.green_ok("revival_dip", COIN, "LONG", at(9, 10), rang=True) == (False, "revival_dip rings on stocks only"))
+check("no bell waits for its own cell any more", tr.GREEN_LIVE == frozenset() and tr.GREEN_FOLLOW == {"revival_dip": "conv_revival"})
+check("the light: 🟢 at the bar with the average above zero · 🟡 60 to the bar, or at the bar on a losing average · 🔴 under 60 · ⚪ nothing",
+      [tr.bar_light(c) for c in ((70.0, 0.01, 3), (100.0, 0.5, 1), (69.9, 0.5, 20), (60.0, 0.2, 5), (80.0, 0.0, 5), (59.9, 0.9, 9), (0.0, -1.0, 2), None)]
+      == ["🟢", "🟢", "🟡", "🟡", "🟡", "🔴", "🔴", "⚪"])
+check("an empty dip record: ⚪ and two lines", tr.green_line("revival_dip", STK, "LONG", at(9, 10)) == "⚪ dip entries · stock longs · 09–13 PKT\nno closed trade here since 17 Nov",
+      tr.green_line("revival_dip", STK, "LONG", at(9, 10)))
 for r in (1.0, 1.0, 1.0, -1.0):
     seat("tok:revival_dip", STK, "LONG", at(5, 10), r)
 for r in (1.0, -1.0, -1.0):
     seat("tok:revival_dip", STK, "SHORT", at(5, 10), r)
 con.commit()
 tr._STOCK_CACHE.clear()
-check("75% with an average above zero: rings", tr.green_ok("revival_dip", STK, "LONG", at(9, 10))[0] is True, tr.green_ok("revival_dip", STK, "LONG", at(9, 10)))
-check("the other side has its own cell: 33% is silent", tr.green_ok("revival_dip", STK, "SHORT", at(9, 10))[0] is False)
-check("another window has its own cell", tr.green_ok("revival_dip", STK, "LONG", at(9, 14))[0] is False)
-check("never on a coin", tr.green_ok("revival_dip", COIN, "LONG", at(9, 10)) == (False, "revival_dip rings on stocks only"))
+check("75% in its window: 🟢, and no 'all windows' line while the window is the whole record",
+      tr.green_line("revival_dip", STK, "LONG", at(9, 10)) == "🟢 dip entries · stock longs · 09–13 PKT\n75% won · +0.50R · 4 trades since 17 Nov (few)",
+      tr.green_line("revival_dip", STK, "LONG", at(9, 10)))
+check("the other side has its own cell: 33% is 🔴", tr.green_line("revival_dip", STK, "SHORT", at(9, 10))
+      == "🔴 dip entries · stock shorts · 09–13 PKT\n33% won · -0.33R · 3 trades since 17 Nov (few)", tr.green_line("revival_dip", STK, "SHORT", at(9, 10)))
+check("a window with no trade: ⚪ for the window, the side's whole record under it in plain text", tr.green_line("revival_dip", STK, "LONG", at(9, 14))
+      == "⚪ dip entries · stock longs · 13–17 PKT\nno closed trade here since 17 Nov\nall windows: 75% won · +0.50R · 4 trades (few)", tr.green_line("revival_dip", STK, "LONG", at(9, 14)))
 seat("tok:revival_dip", STK, "LONG", at(6, 10), -1.0)
+seat("tok:revival_dip", STK, "LONG", at(6, 14), 1.0)
 con.commit()
 tr._STOCK_CACHE.clear()
-check("one more loss takes it to 60%: silent again, by itself", tr.green_ok("revival_dip", STK, "LONG", at(9, 10))[0] is False)
-check("its line says the rule, not 'on your list'", tr.green_line("revival_dip", STK, "LONG", at(9, 10)).split("\n")[0] == "📊 stock longs · 09–13 PKT · rings only at 75%+")
+check("one more loss takes the window to 60%: 🟡 by itself, with the side's whole record", tr.green_line("revival_dip", STK, "LONG", at(9, 10))
+      == "🟡 dip entries · stock longs · 09–13 PKT\n60% won · +0.20R · 5 trades since 17 Nov (few)\nall windows: 67% won · +0.33R · 6 trades (few)",
+      tr.green_line("revival_dip", STK, "LONG", at(9, 10)))
+check("the light never decides the ring", tr.green_ok("revival_dip", STK, "SHORT", at(9, 10), rang=True)[0] is True
+      and tr.green_ok("revival_dip", STK, "LONG", at(9, 14), rang=False)[0] is False)
+check("the TP1 ping under a dip bell prints the same block, for the window the bell rang in",
+      tr.ping_stamp("revival_dip", STK, "LONG", at(8, 10)) == "\n" + tr.green_line("revival_dip", STK, "LONG", at(9, 10)))
 con.close()
 
 print("5. the card: record lines off, the one block on")
@@ -178,16 +202,22 @@ check("simplify never touches the first line", tr.simplify("🏦 a header that l
 sig = {"symbol": STK, "side": "LONG", "entry": 100.0, "stop": 96.0, "tp1": 104.0}
 card = tr.with_record(old.replace("SOL SHORT", "X LONG"), sig, "trig_strong", NOW)
 check("with_record: the simplified card, then the bell's own block, and nothing else with a light",
-      card.endswith("🔮 kronos agrees\n📊 stock longs · 05–09 PKT · on your list\n75% won · +0.23R · 4 trades since 17 Nov (few) · ✅ meets your 75% bar")
+      card.endswith("🔮 kronos agrees\n📊 stock longs · 05–09 PKT · on your list\n75% won · +0.23R · 4 trades since 17 Nov (few) · ✅ meets your 70% bar")
       and not re.search("🟢|🟡|🔴|⚪|⏪|⏩|🧪|🚦", card), card)
 check("with_record twice is the same card (the block is not stacked)", tr.with_record(card, sig, "trig_strong", NOW) == card)
+wd = {"symbol": STK, "base": "X", "side": "LONG", "buzz": 100.0, "stop": 92.0, "tp1": 104.0, "tp2": None, "armed_at": at(9, 9)}
+dcard = tr.with_record(tr.revival_dip_card(wd, 98.0, at(9, 10)), dict(wd, entry=98.0), "revival_dip", at(9, 10))
+check("the dip card ends with its light block: the one light on the card, no other record line",
+      dcard.split("\n")[-3:] == ["🟡 dip entries · stock longs · 09–13 PKT", "60% won · +0.20R · 5 trades since 17 Nov (few)", "all windows: 67% won · +0.33R · 6 trades (few)"]
+      and len(re.findall("🟢|🟡|🔴|⚪", dcard)) == 1 and not re.search("📊|🧪|⏪|⏩|✅|⚠️", dcard) and dcard.split("\n")[0].startswith("💎⚡🔻 *REVIVAL DIP · STOCK — X LONG"), dcard)
+check("with_record twice on a dip card is the same card", tr.with_record(dcard, dict(wd, entry=98.0), "revival_dip", at(9, 10)) == dcard)
 check("with_record with no key leaves the card alone", tr.with_record(old, sig, None, NOW) == old)
 tr.INFO_SIMPLE = False
 check("INFO_SIMPLE off: the before / after block as on 8 Dec", "⏩ after the stop change (17 Nov)" in tr.with_record("a card\nSL `96`", sig, "trig_strong", NOW)
       and tr.ping_stamp("trig_strong", STK, "LONG", NOW).startswith("\n🏦 "))
 tr.INFO_SIMPLE = True
 check("the TP1 ping: the same block, for the window the bell rang in", tr.ping_stamp("trig_strong", STK, "LONG", at(8, 6))
-      == "\n📊 stock longs · 05–09 PKT · on your list\n75% won · +0.23R · 4 trades since 17 Nov (few) · ✅ meets your 75% bar"
+      == "\n📊 stock longs · 05–09 PKT · on your list\n75% won · +0.23R · 4 trades since 17 Nov (few) · ✅ meets your 70% bar"
       and tr.ping_stamp("kr_premium", COIN, "LONG", NOW) == "" and "trig_strong" in tr.TP1_PING and tr.LABEL["trig_strong"] == "💥 STRONG TRIGGER")
 check("a stock star's replies carry one plain line", tr.reply_line("trig_strong", "LONG", at(8, 6), NOW) == "📊 stock longs · 05–09 PKT: 75% won · +0.23R · 4 trades since 17 Nov (few)"
       and "reply_line(" in io.open(os.path.join(ROOT, "tg_roster.py"), encoding="utf-8").read().split("def stock_go_card")[1].split("def stock_revival_card")[0])
@@ -220,7 +250,7 @@ check("_green: listed rings, unlisted does not", aw._green("leg2_prime", COIN, "
 aw.TG_GREEN_ONLY = False
 check("TG_GREEN_ONLY off: every bell passes again", aw._green("apex_v2_short", COIN, "SHORT", at(9, 18)) is True and aw._green("elite_confirm", COIN, "LONG", at(9, 18)) is True)
 aw.TG_GREEN_ONLY = True
-SITES = ['elif not _green("revival_dip", w["symbol"], w["side"], float(now)):',
+SITES = ['elif not _green("revival_dip", w["symbol"], w["side"], float(now),',
          "and _green(_v2key, _sym2, _sd2)):",
          'and _green("apex_v2_gated", _sym2, _sd2)):',
          'elif not _green("elite_star" if _star9 else "elite_agrade",',
@@ -238,41 +268,65 @@ check("a star the list keeps off rings no thread: the same silent path as a gate
 check("the star's gate and its stamp are untouched (the gated record keeps its meaning)", re.search(r"^STAR_UNGATED_1317 = True\b", W, re.M) and re.search(r"^TG_GATES = True$", W, re.M)
       and '_lab9 = ((("1317-" if _w1317 else "")' in W)
 check("the revival's desk seat and the stock dip watch do not wait for the bell", W.index('elif _ew.get("oneh") == "DEAD" and not _green(') < W.index('store.record_signal("go_revived", _rv_sig)')
-      < W.index('_rev_dip_arm(dict(_rv_sig, base=_ew["base"]), _ew_now)'))
+      < W.index('_rev_dip_arm(dict(_rv_sig, base=_ew["base"]), _ew_now,'))
+check("the dip watch is stamped with whether the revival's own stock bell went out, and the dip bell asks that stamp",
+      'rang=str(_bell9) == "sent-standalone-stock")' in W and '_bell9 = ("sent-standalone-stock" if _ok9' in W
+      and "rang=_rev_dip_rang(w) if TG_GREEN_ONLY else True):" in W and 'ok, why = tg_roster.green_ok(key, symbol, side, now, rang=rang)' in W)
 
-print("8. the dip bell in the worker")
-sent, recs, seats, rang = [], [], [], []
+print("8. the dip bell in the worker: under a revival that rang")
+sent, recs, seats, rang, belllog = [], [], [], [], []
 aw.tg = types.SimpleNamespace(send=lambda text: (sent.append(text) or (True, "ok")))
-aw.store = types.SimpleNamespace(record_signal=lambda stream, p, ts=None: recs.append((stream, dict(p))))
+aw.store = types.SimpleNamespace(record_signal=lambda stream, p, ts=None: recs.append((stream, dict(p))),
+                                 recent_by_stream=lambda stream, limit=12: list(belllog) if stream == tr.BELL else [])
 aw.shadow_trader = types.SimpleNamespace(open_from_signal=lambda tier, p, live_px: seats.append((tier, dict(p), live_px)) or True)
 aw._rule_card = lambda text, sig, key=None: text
 aw._tg_rang = lambda key, sig: rang.append((key, sig.get("symbol"), sig.get("side")))
 aw._bstock_quiet = lambda s: False
 
 
-def dip(side, now):
+def dip(side, now, stamp="none"):
+    """Arm a watch ten minutes before `now` (stamp: True / False = the revival rang / did not; "none" = a watch
+    armed before the stamp existed), then one tick with the price at the dip level."""
     del sent[:], recs[:], seats[:], rang[:], aw._REV_DIP_WATCH[:]
     lng = side == "LONG"
-    aw._rev_dip_arm({"symbol": STK, "base": "X", "side": side, "entry": 100.0, "stop": 92.0 if lng else 108.0, "tp1": 104.0 if lng else 96.0, "tier": "FAST"}, now - 600)
+    sig = {"symbol": STK, "base": "X", "side": side, "entry": 100.0, "stop": 92.0 if lng else 108.0, "tp1": 104.0 if lng else 96.0, "tier": "FAST"}
+    if stamp == "none":
+        aw._rev_dip_arm(sig, now - 600)
+    else:
+        aw._rev_dip_arm(sig, now - 600, rang=stamp)
     return aw._rev_dip_tick(lambda s: 97.6 if lng else 102.4, now)
 
 
-tr._STOCK_CACHE.clear()
-con = ws._open()
-con.execute("DELETE FROM shadow_trades WHERE tier='tok:revival_dip'")
-for r in (1.0, 1.0, 1.0, -1.0):
-    con.execute("INSERT INTO shadow_trades (tier, symbol, side, entry, stop, opened_at, status, closed_at, pnl_r) VALUES ('tok:revival_dip',?,?,100,96,?,'CLOSED',?,?)",
-                (STK, "LONG", at(5, 10), at(5, 11), r))
-con.commit()
-con.close()
-check("a green window: the dip bell rings and is logged", dip("LONG", at(9, 10)) == 1 and len(sent) == 1 and rang == [("revival_dip", STK, "LONG")])
-check("the card says 'fired at' (the revival itself may have been silent)", "the conviction revival fired at `100`" in sent[0], sent[0] if sent else "")
-check("a window that is not green: silent, and the entry is still recorded and seated", dip("LONG", at(9, 14)) == 0 and not sent and not rang
+del aw._REV_DIP_WATCH[:]
+aw._rev_dip_arm({"symbol": STK, "base": "X", "side": "LONG", "entry": 100.0, "stop": 92.0, "tp1": 104.0, "tier": "FAST"}, at(9, 9), rang=True)
+aw._rev_dip_arm({"symbol": STK, "base": "X", "side": "SHORT", "entry": 100.0, "stop": 108.0, "tp1": 96.0, "tier": "FAST"}, at(9, 9), rang=False)
+check("the watch carries the worker's stamp: the revival rang / did not ring", [w.get("rang") for w in aw._REV_DIP_WATCH] == [True, False])
+del aw._REV_DIP_WATCH[:]
+aw._rev_dip_arm({"symbol": STK, "base": "X", "side": "LONG", "entry": 100.0, "stop": 92.0, "tp1": 104.0, "tier": "FAST"}, at(9, 9))
+check("a watch armed without the stamp has none", "rang" not in aw._REV_DIP_WATCH[0])
+check("under a revival that rang: the dip bell rings and is logged, in a window that is on no list", dip("LONG", at(9, 18), True) == 1 and len(sent) == 1
+      and rang == [("revival_dip", STK, "LONG")])
+check("the card says 'fired at'", "the conviction revival fired at `100`" in sent[0], sent[0] if sent else "")
+check("the short side rings the same way under a short revival that rang", dip("SHORT", at(9, 10), True) == 1 and rang == [("revival_dip", STK, "SHORT")])
+check("under a revival that did not ring: silent, and the entry is still recorded and seated", dip("LONG", at(9, 10), False) == 0 and not sent and not rang
       and [r[0] for r in recs] == ["revival_dip"] and [s[0] for s in seats] == ["revival_dip"])
-check("the short side with no green cell: silent, still recorded", dip("SHORT", at(9, 10)) == 0 and not sent and [r[0] for r in recs] == ["revival_dip"])
+check("a watch with no stamp and no row in the rang-bell log: silent", dip("LONG", at(9, 10)) == 0 and not sent and len(recs) == 1)
+T = at(9, 10)
+belllog[:] = [{"tier": "conv_revival", "symbol": STK, "side": "LONG", "ts": T - 600 + 45}]
+check("a watch with no stamp whose revival is in the rang-bell log: rings", dip("LONG", T) == 1 and len(sent) == 1)
+belllog[:] = [{"tier": "conv_revival", "symbol": STK, "side": "SHORT", "ts": T - 600 + 45}, {"tier": "conv_revival", "symbol": "OTHERUSDT", "side": "LONG", "ts": T - 600},
+              {"tier": "elite_star", "symbol": STK, "side": "LONG", "ts": T - 600}, {"tier": "conv_revival", "symbol": STK, "side": "LONG", "ts": T - 600 - 1200}]
+check("another side, another name, another bell or a revival 20 minutes away is not this revival: silent", dip("LONG", T) == 0 and not sent)
+belllog[:] = []
+aw.store.recent_by_stream = lambda stream, limit=12: (_ for _ in ()).throw(RuntimeError("db"))
+check("the rang-bell log cannot be read: silent, never an error", dip("LONG", T) == 0 and not sent and len(recs) == 1)
+aw.store.recent_by_stream = lambda stream, limit=12: list(belllog) if stream == tr.BELL else []
 aw.TG_REVIVAL_DIP_LONG = False
-check("its own switch still mutes it in a green window", dip("LONG", at(9, 10)) == 0 and not sent and len(recs) == 1)
+check("its own switch still mutes it under a revival that rang", dip("LONG", T, True) == 0 and not sent and len(recs) == 1)
 aw.TG_REVIVAL_DIP_LONG = True
+aw.TG_GREEN_ONLY = False
+check("TG_GREEN_ONLY off: every dip rings on its switch, as before 9 Dec", dip("LONG", T, False) == 1 and dip("SHORT", T) == 1)
+aw.TG_GREEN_ONLY = True
 
 print("9. the switches and the page")
 d = ts.code_defaults()
@@ -288,6 +342,101 @@ check("the Bells page states the list and shows the master switch as ON / OFF", 
       and "Only the green list rings" in P and "strong trigger 09–13" in P and "second leg × PRIME every hour" in P)
 check("the demo's light rule and feed are untouched", "LIGHT_RULE = True" in io.open(os.path.join(ROOT, "demo_account.py"), encoding="utf-8").read()
       and tr.DEMO_BELL["go_revived"] == "conv_revival" and tr.BELL_TIER["conv_revival"] == "go_revived")
+
+check("the weekly check is a switch of its own, on, right under the master switch", d.get("TG_GREEN_WEEKLY") is True and ts.REGISTRY[1][0] == "TG_GREEN_WEEKLY"
+      and ts.REGISTRY[1][2] is None and re.search(r"^TG_GREEN_WEEKLY = True$", W, re.M))
+check("the page says the dip bell's new rule, the 70% bar and the weekly check, and shows the weekly switch as ON / OFF",
+      "only while its own window is at 75% or more" not in P and "under any conviction revival that rang" in P and "Your bar is 70%:" in P
+      and "every Monday 09:00 PKT the worker sends one check of the list" in P and 'r["flag"] in ("TG_GREEN_ONLY", "TG_GREEN_WEEKLY")' in P
+      and "Send the weekly check" in P)
+
+print("10. the weekly check (user 2026-12-09: 'The worker sends it weekly')")
+check("the slot is Monday 09:00 PKT, the latest one at or before now",
+      tr.check_slot(at(9, 14, 40)) == at(7, 9) and tr.check_slot(at(7, 9)) == at(7, 9) and tr.check_slot(at(7, 8, 59)) == at(30, 9, mo=11)
+      and tr.check_slot(at(13, 23, 59)) == at(7, 9) and tr.check_slot(at(14, 9)) == at(14, 9) and tr.check_slot(at(14, 0, 30)) == at(7, 9),
+      [tr.check_slot(x) - at(7, 9) for x in (at(9, 14, 40), at(7, 9), at(7, 8, 59), at(13, 23, 59), at(14, 9), at(14, 0, 30))])
+con = ws._open()
+
+
+def seat2(tier, sym, side, o, r):
+    con.execute("INSERT INTO shadow_trades (tier, symbol, side, entry, stop, opened_at, status, closed_at, pnl_r) VALUES (?,?,?,100,96,?,'CLOSED',?,?)",
+                (tier, sym, side, o, o + 3600, r))
+
+
+for i in range(12):                                             # coin APEX V2 shorts 17–21: 10 of 12, not on the list
+    seat2("apex_v2", COIN, "SHORT", at(1, 18) + 60 * i, 1.0 if i < 10 else -1.0)
+for i in range(3):                                              # coin APEX V2 longs 09–13: 3 of 3, not on the list, too few
+    seat2("apex_v2", COIN, "LONG", at(1, 10) + 60 * i, 1.0)
+con.commit()
+con.close()
+tr._BELL_CACHE.clear(); tr._STOCK_CACHE.clear(); tr._CONV_CACHE.clear()
+CN = at(14, 9, 5)
+under, extra, thin, empty = tr.green_check_cells(CN)
+check("on his list and not over the bar: the two confirmed entry cells of section 2 (50%, and 75% on a losing average), nothing else",
+      [u[0] for u in under] == ["stock longs · confirmed entry · 21–01", "stock shorts · confirmed entry · 21–01"]
+      and [u[1][2] for u in under] == [2, 4] and under[0][1][0] == 50.0 and under[1][1][0] == 75.0 and under[1][1][1] < 0, under)
+check("not on his list, over the bar with 10+ trades: the APEX V2 short window", [(e[0], round(e[1][0]), e[1][2]) for e in extra] == [("coin shorts · APEX V2 · 17–21", 83, 12)], extra)
+check("over the bar on under 10 trades is counted, not named", thin == 1, thin)
+check("listed windows with no closed trade are counted (32 listed cells, 5 with trades)", empty == 27, empty)
+msg = tr.green_check(CN)
+ML = msg.split("\n")
+check("the message: header with the day, the bar, the two parts, the dip line, the last line",
+      ML[0] == "🗓 *WEEKLY GREEN LIST CHECK* · Mon 14 Dec · 09:05 PKT" and ML[1].startswith("your bar: 70% won with the average trade above zero · trades since 17 Nov")
+      and "⚠️ *On your list, now under the bar* (2)" in ML
+      and f"• stock longs · confirmed entry · 21–01: 50% · {under[0][1][1]:+.2f}R · 2 (few)" in ML
+      and f"• stock shorts · confirmed entry · 21–01: 75% · {under[1][1][1]:+.2f}R · 4 (few)" in ML
+      and "listed with no closed trade yet: 27" in ML
+      and "🟢 *Not on your list, now at 70%+* with 10 or more trades (1)" in ML and "• coin shorts · APEX V2 · 17–21: 83% · +0.67R · 12" in ML
+      and "at 70%+ on under 10 trades: 1 more window, left out as too few to read" in ML
+      and "dip entries (they ring under a revival that rang): stock longs 🟡 67% · +0.33R · 6 (few) · stock shorts 🔴 33% · -0.33R · 3 (few)" in ML
+      and ML[-1] == "Nothing moves on or off the list by itself: it changes only on your word.", msg)
+check("it is one Telegram message with balanced Markdown", len(msg) < 4096 and msg.count("*") % 2 == 0 and "_" not in msg and "`" not in msg, len(msg))
+_G = tr.GREEN
+tr.GREEN = {}
+m0 = tr.green_check(CN)
+tr.GREEN = _G
+check("nothing under the bar says so in one line", "✅ *Every window on your list with a closed trade is at 70% or more*" in m0.split("\n") and "⚠️" not in m0)
+tr.CHECK_MAX_LINES, _mx = 1, tr.CHECK_MAX_LINES
+m1 = tr.green_check(CN)
+tr.CHECK_MAX_LINES = _mx
+check("a long part is cut, with the count of what is left out", "… and 1 more" in m1.split("\n") and "• stock shorts · confirmed entry" not in m1)
+
+gsent, glog, gfail = [], [], [False]
+aw.tg = types.SimpleNamespace(send=lambda text: (gsent.append(text) or ((False, "boom") if gfail[0] else (True, "ok"))))
+aw.store = types.SimpleNamespace(record_signal=lambda stream, p, ts=None: glog.insert(0, dict(p, stream=stream, ts=ts)),
+                                 recent_by_stream=lambda stream, limit=12: [r for r in glog if r["stream"] == stream][:limit])
+
+
+def restart():
+    aw._GREEN_WEEKLY.update(due=0.0, fails=0)
+
+
+restart()
+T0 = at(9, 16, 30)                                              # a Wednesday: the first cycle after the deploy
+check("the first cycle after the deploy: this week's check has not gone out, so it goes now, and the ledger is marked",
+      aw._green_weekly(T0) is True and len(gsent) == 1 and gsent[0].startswith("🗓 *WEEKLY GREEN LIST CHECK*")
+      and len(glog) == 1 and glog[0]["stream"] == tr.CHECK_STREAM == "green_check" and glog[0]["ts"] == T0 and glog[0]["slot"] == at(7, 9) and glog[0]["bar"] == 70.0)
+check("the next cycles send nothing", aw._green_weekly(T0 + 600) is False and aw._green_weekly(T0 + 86400) is False and len(gsent) == 1)
+restart()
+check("a restart in the same week sends nothing (the mark is in the ledger, not in memory)", aw._green_weekly(T0 + 3600) is False and len(gsent) == 1)
+restart()
+check("Monday 08:59 PKT: not yet · 09:00: the next one goes", aw._green_weekly(at(14, 8, 59)) is False and aw._green_weekly(at(14, 9)) is True and len(gsent) == 2 and len(glog) == 2)
+restart()
+gfail[0] = True
+res = [aw._green_weekly(at(21, 9) + 600 * i) for i in range(5)]
+check("a failed send is tried again at the next cycle, three times for one slot, and is never marked as sent", res == [False] * 5 and len(gsent) == 5 and len(glog) == 2)
+gfail[0] = False
+restart()
+check("after a restart the unsent week still goes", aw._green_weekly(at(21, 12)) is True and len(gsent) == 6 and glog[0]["slot"] == at(21, 9))
+aw.TG_GREEN_WEEKLY = False
+restart()
+check("its switch off: nothing is sent", aw._green_weekly(at(28, 9, 5)) is False and len(gsent) == 6)
+aw.TG_GREEN_WEEKLY = True
+aw.store = types.SimpleNamespace()
+restart()
+check("an error never leaves the function", aw._green_weekly(at(28, 9, 5)) is False and len(gsent) == 6)
+check("cycle() calls it once a cycle, after the dip watch", W.count("_green_weekly(time.time())") == 1
+      and W.index("n_alerts += _rev_dip_tick(_live, time.time())") < W.index("_green_weekly(time.time())") < W.index("# 🎮 GEN 16 POOLS (user 2026-09-14"))
 
 print(f"\n{PASS} passed, {len(FAIL)} failed")
 for f in FAIL:

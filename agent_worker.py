@@ -2566,6 +2566,14 @@ TG_KR_PREMIUM = False      # ⚡🔮 KR-STRONG PREMIUM bell MUTED 2026-11-17 (us
 # confirmed entry longs, the coin star 13–17 PKT ungated ring, and every window he did not list. The stop rule, the
 # TP1 HIT ping (it follows the bells that rang) and the demo are untouched. Revert: TG_GREEN_ONLY = False.
 TG_GREEN_ONLY = True
+# 🗓 2026-12-09 evening (user: "The worker sends it weekly"): once a week (tg_roster.CHECK_WDAY / CHECK_HOUR, Monday
+# 09:00 PKT) the worker sends one message read from its own ledger: the windows on his list now under the bar
+# (tg_roster.GREEN_BAR, 70% on his word: "switch to 70% instead of 75") and the windows not on his list now at the
+# bar or over it with 10+ trades (tg_roster.green_check). Nothing moves by itself. Sent from cycle() (_green_weekly);
+# the "already sent" mark is a row in the signals stream tg_roster.CHECK_STREAM, so a restart never sends it twice
+# and a week the server was down at the slot is sent at the next cycle.
+TG_GREEN_WEEKLY = True
+_GREEN_WEEKLY = {"due": 0.0, "fails": 0}     # in-memory: the next time to look, and failed sends of this slot
 # 💥 the strong trigger on a tokenized stock: a bell of its own since 2026-12-09 (it is on his list: longs 01–05,
 # 05–09, 13–17 PKT · shorts 09–13). It had none: the 💥 TRIGGER bell was muted on 17 Sep. It rings when the desk
 # opens the tok:trig_strong seat, so the bell and the record are the same trades. Coins: no bell.
@@ -2656,14 +2664,15 @@ def _tg_rang(key, sig):
         print("  tg_bell record error:", _rang_exc, flush=True)
 
 
-def _green(key, symbol, side, now=None) -> bool:
+def _green(key, symbol, side, now=None, rang=None) -> bool:
     """🟢 The green list's word on one entry bell (see TG_GREEN_ONLY): True when the bell may ring. Called last at a
     send site, after the bell's own switch, so the log line names only bells the list itself kept off the phone.
-    An error reading the list keeps the bell silent: he asked for the listed windows only."""
+    An error reading the list keeps the bell silent: he asked for the listed windows only. `rang` is for a bell that
+    follows another (the stock dip bell): whether the bell it follows rang on the phone."""
     if not TG_GREEN_ONLY:
         return True
     try:
-        ok, why = tg_roster.green_ok(key, symbol, side, now)
+        ok, why = tg_roster.green_ok(key, symbol, side, now, rang=rang)
     except Exception as _gr_exc:
         ok, why = False, f"green list error: {_gr_exc}"
     if not ok:
@@ -2671,10 +2680,57 @@ def _green(key, symbol, side, now=None) -> bool:
     return bool(ok)
 
 
-def _rev_dip_arm(sig, now) -> bool:
+def _green_weekly(now) -> bool:
+    """🗓 The weekly green list check (see TG_GREEN_WEEKLY): one message a week, at the first cycle at or after the
+    slot (Monday 09:00 PKT). A row in the signals stream tg_roster.CHECK_STREAM marks the slot as sent, so a restart
+    or a deploy never sends it twice; a failed send is tried again at the next cycle, three times at most for one
+    slot. True when a message went out. Never raises."""
+    try:
+        now = float(now)
+        if not TG_GREEN_WEEKLY or now < _GREEN_WEEKLY["due"]:
+            return False
+        slot = tg_roster.check_slot(now)
+        last = store.recent_by_stream(tg_roster.CHECK_STREAM, 1)
+        if last and float(last[0].get("ts") or 0) >= slot:
+            _GREEN_WEEKLY.update(due=slot + 7 * 86400, fails=0)       # this week's is out: look again at the next slot
+            return False
+        ok, msg = tg.send(tg_roster.green_check(now))
+        print(f"  [green] weekly check sent={ok}" + ("" if ok else f" ({msg})"), flush=True)
+        if ok:
+            store.record_signal(tg_roster.CHECK_STREAM, {"tier": "weekly", "slot": slot, "bar": tg_roster.GREEN_BAR}, ts=now)
+            _GREEN_WEEKLY.update(due=slot + 7 * 86400, fails=0)
+            return True
+        _GREEN_WEEKLY["fails"] += 1
+        if _GREEN_WEEKLY["fails"] >= 3:                               # give this slot up, in memory only
+            _GREEN_WEEKLY.update(due=slot + 7 * 86400, fails=0)
+        return False
+    except Exception as _gw_exc:
+        print("  weekly green check error:", _gw_exc, flush=True)
+        return False
+
+
+def _rev_dip_rang(w) -> bool:
+    """💎⚡🔻 Did the conviction revival this dip follows ring on the phone? The watch carries the worker's own stamp
+    ("rang", set when the revival's bell went out or stayed silent). A watch armed before the stamp existed (the
+    evening of 2026-12-09) has none: the rang-bell log knows (a conv_revival row on this name and side within 15
+    minutes of the revival). Never raises; unknown = did not ring."""
+    try:
+        if w.get("rang") is not None:
+            return bool(w["rang"])
+        t0 = float(w["armed_at"])
+        return any(str(r.get("tier")) == "conv_revival" and str(r.get("symbol")) == str(w["symbol"])
+                   and str(r.get("side") or "").upper() == str(w["side"]).upper() and abs(float(r.get("ts") or 0) - t0) <= 900
+                   for r in store.recent_by_stream(tg_roster.BELL, 400))
+    except Exception as _rdr_exc:
+        print("  revival dip rang-read error:", _rdr_exc, flush=True)
+        return False
+
+
+def _rev_dip_arm(sig, now, rang=None) -> bool:
     """💎⚡🔻 Start the dip watch for one conviction revival (see REV_DIP_ON). sig = the go_revived record: the GO
     price in "entry", the plan's stop, TP1. Stocks only, never a star's revival. A newer revival on the same name
-    and side replaces the older watch. Never raises."""
+    and side replaces the older watch. `rang` = whether the revival's own bell went out on the phone: under the
+    green list the dip bell rings only under a revival that rang (user 2026-12-09). Never raises."""
     try:
         sym, side = sig.get("symbol"), str(sig.get("side") or "").upper()
         if not REV_DIP_ON or sig.get("star") or side not in ("LONG", "SHORT") or not tg_roster.is_stock(sym):
@@ -2688,6 +2744,8 @@ def _rev_dip_arm(sig, now) -> bool:
             "symbol": sym, "base": sig.get("base") or str(sym).replace("USDT", ""), "side": side,
             "buzz": buzz, "stop": stop, "tp1": tp1, "tp2": sig.get("tp2"), "go": str(sig.get("tier") or ""),
             "level": buzz - (1 if lng else -1) * REV_DIP_FRAC * abs(buzz - stop), "armed_at": float(now)})
+        if rang is not None:
+            _REV_DIP_WATCH[-1]["rang"] = bool(rang)
         return True
     except Exception as _rda_exc:
         print("  revival dip arm error:", _rda_exc, flush=True)
@@ -2727,8 +2785,11 @@ def _rev_dip_tick(live_fn, now) -> int:
             bell = "muted (its switch is off)"
             if not (TG_REVIVAL_DIP_LONG if lng else TG_REVIVAL_DIP_SHORT) or _bstock_quiet(w["symbol"]):
                 pass
-            elif not _green("revival_dip", w["symbol"], w["side"], float(now)):
-                bell = "muted (its own window is not green: the green list)"     # 🟢 2026-12-09
+            elif not _green("revival_dip", w["symbol"], w["side"], float(now),
+                            rang=_rev_dip_rang(w) if TG_GREEN_ONLY else True):
+                # 🟢 2026-12-09 evening (user: "ring under any revival that rang"): the dip bell follows its
+                # revival's bell. In the morning's build it waited for its own window to be at the bar instead.
+                bell = "muted (its revival did not ring: the green list)"
             else:
                 ok, msg = tg.send(_rule_card(tg_roster.revival_dip_card(w, px, float(now)), sig, "revival_dip"))
                 bell = "sent" if ok else f"failed: {msg}"
@@ -7429,7 +7490,10 @@ def cycle() -> None:
                                     "go_revived", _rv_sig, _ew_px)
                                 # 💎⚡🔻 2026-11-29: a conviction revival on a stock starts its dip watch
                                 # (stocks only, never a star's revival; _rev_dip_arm checks both)
-                                _rev_dip_arm(dict(_rv_sig, base=_ew["base"]), _ew_now)
+                                # 🟢 2026-12-09: the watch is stamped with whether this revival's own bell
+                                # went out, so the dip bell rings only under a revival that rang
+                                _rev_dip_arm(dict(_rv_sig, base=_ew["base"]), _ew_now,
+                                             rang=str(_bell9) == "sent-standalone-stock")
                                 # 🎮 GEN 17 P1 seat feed (user 2026-10-14):
                                 # the same entry the tier takes — at the
                                 # GO price with the fire's plan, star or
@@ -7545,6 +7609,7 @@ def cycle() -> None:
             n_alerts += _rev_dip_tick(_live, time.time())
         except Exception as _rd29_exc:
             print("  revival dip tick error:", _rd29_exc, flush=True)
+        _green_weekly(time.time())      # 🗓 2026-12-09: the weekly green list check (never raises)
         _ego_save()
         # 🎮 GEN 16 POOLS (user 2026-09-14: "we are taking trades
         # only on the following: 1. Early Lanes and Early Movers ·

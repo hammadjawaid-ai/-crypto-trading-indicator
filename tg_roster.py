@@ -337,7 +337,13 @@ def with_record(text: str, sig: dict, key, now: float | None = None) -> str:
 # walked forward a cell that was green with 10+ trades ran 64% / −0.04R (476) against 66% / +0.05R (2,055) for every
 # fire. Two cells he listed were under his own bar on the day: stock strong trigger longs 13–17 PKT 73% / +0.04R (22)
 # and stock confirmed entry longs 21–01 PKT 71% / +0.24R (14). Off entirely: agent_worker.TG_GREEN_ONLY = False.
-GREEN_BAR = 75.0
+# The same evening (user 2026-12-09): "switch to 70% instead of 75" → GREEN_BAR 75 → 70, one bar everywhere it is
+# read (the mark on a bell, the dip bell's light, the weekly check). The dip bell: "ring under any revival that rang"
+# "with the indicator of light attached to it" → it no longer waits for its own cell; it rings when the conviction
+# revival it follows rang on the phone (GREEN_FOLLOW; the worker stamps that on the watch), and its block carries
+# one light for the dip's own cell (bar_light). The weekly check: "The worker sends it weekly" → green_check.
+GREEN_BAR = 70.0
+RED_UNDER = 60.0                 # the dip bell's light: 🔴 under this win rate (tg_cells.YELLOW_W, his window light)
 INFO_SIMPLE = True
 ALL_DAY = frozenset(WINDOWS)
 GREEN: dict = {
@@ -358,7 +364,8 @@ GREEN: dict = {
                         "elite_confirm": frozenset({"21–01"}),
                         "elite_star": frozenset({"09–13"})},                  # the gated star
 }
-GREEN_LIVE = frozenset({"revival_dip"})      # stocks: no fixed windows, its own live cell decides
+GREEN_LIVE = frozenset()                     # a bell whose own live cell decides (the dip bell, 9 Dec morning only)
+GREEN_FOLLOW = {"revival_dip": "conv_revival"}   # stocks: rings when the bell it follows rang on the phone
 _CONV_CACHE: dict = {}
 
 
@@ -443,15 +450,34 @@ def _over_bar(c) -> bool:
     return bool(c) and c[0] >= GREEN_BAR and c[1] > 0
 
 
-def green_ok(key, symbol, side, now: float | None = None):
+def bar_light(c) -> str:
+    """One light against his bar for a (win %, average R, trades) cell: 🟢 at or over GREEN_BAR with an average R
+    above zero · 🔴 under RED_UNDER · 🟡 between, or at the bar on a losing average · ⚪ no closed trade."""
+    if not c:
+        return "⚪"
+    if _over_bar(c):
+        return "🟢"
+    return "🔴" if c[0] < RED_UNDER else "🟡"
+
+
+def green_ok(key, symbol, side, now: float | None = None, rang=None):
     """-> (rings, why). The green list's word on one entry bell, at the moment it would ring: its class, side and
-    the PKT window of `now` must be on GREEN. The dip bell (GREEN_LIVE) rings when its own live cell is at or over
-    the bar. Raises on nothing the caller should catch as a ring: an error in the live read comes back False."""
+    the PKT window of `now` must be on GREEN. A bell in GREEN_FOLLOW (the stock dip bell) has no windows of its own:
+    it rings when the bell it follows rang on the phone (`rang`, the worker's own stamp; None = not known = silent).
+    Raises on nothing the caller should catch as a ring: an error in the live read comes back False."""
     now = time.time() if now is None else float(now)
     k, sd = str(key or ""), str(side or "").upper()
     stock = is_stock(symbol)
     who = f"{'stock' if stock else 'coin'} {sd.lower()}s"
     win = tg_cells.window_of(now)
+    if k in GREEN_FOLLOW:
+        if not stock:
+            return False, f"{k} rings on stocks only"
+        par = LABEL.get(GREEN_FOLLOW[k], GREEN_FOLLOW[k])
+        if rang:
+            return True, f"{who}: its {par} rang on the phone"
+        return False, (f"{who}: its {par} did not ring on the phone" if rang is not None
+                       else f"{who}: not known whether its {par} rang")
     if k in GREEN_LIVE:
         if not stock:
             return False, f"{k} rings on stocks only"
@@ -486,6 +512,8 @@ def green_line(key, symbol, side, now: float | None = None, window_ts: float | N
             return ""
         ts = now if window_ts is None else float(window_ts)
         win = tg_cells.window_of(ts)
+        if k in GREEN_FOLLOW:
+            return _follow_line(k, stock, sd, win, now)
         wins = green_windows(k, symbol, sd)
         where = "every hour" if wins == ALL_DAY else f"{win} PKT"
         listed = bool(wins) and (wins == ALL_DAY or win in wins)
@@ -504,8 +532,34 @@ def green_line(key, symbol, side, now: float | None = None, window_ts: float | N
         return ""
 
 
+def _won(c, since: bool = True) -> str:
+    """'83% won · +0.39R · 54 trades since 17 Nov', with ' (few)' under THIN_N trades."""
+    w, r, n = c
+    return (f"{w:.0f}% won · {r:+.2f}R · {n} trade{'' if n == 1 else 's'}" + (f" since {RULE_SINCE_LABEL}" if since else "")
+            + (" (few)" if n < tg_cells.THIN_N else ""))
+
+
+def _follow_line(key, stock: bool, sd: str, win: str, now: float) -> str:
+    """The dip bell's block (user 2026-12-09: "with the indicator of light attached to it"). It rings under a revival
+    that rang, so the block says how the DIP entries themselves have done, with one light (bar_light) on the cell of
+    this side in this window, then this side's whole record in plain text (the window cells are small):
+        🟢 dip entries · stock longs · 09–13 PKT
+        100% won · +1.03R · 1 trade since 17 Nov (few)
+        all windows: 80% won · +0.42R · 10 trades"""
+    rows = [(o, r) for s, o, r in (_green_rows(key, stock, now) or []) if s == sd]
+    c = _cell(r for o, r in rows if tg_cells.window_of(o) == win)
+    a = _cell(r for _, r in rows)
+    out = [f"{bar_light(c)} dip entries · {'stock' if stock else 'coin'} {sd.lower()}s · {win} PKT",
+           _won(c) if c else f"no closed trade here since {RULE_SINCE_LABEL}"]
+    if a and (not c or a[2] != c[2]):
+        out.append("all windows: " + _won(a, since=False))
+    return "\n".join(out)
+
+
 # what comes off an entry card when INFO_SIMPLE is on: every record line with lights, replaced by green_line
-_SIMPLE_DROP = ("⏪ before the stop change", "⏩ after the stop change", "🧪 ", "🏦 ", "🕐 ", "🚦 ", "📊 ", "pair ")
+_SIMPLE_DROP = ("⏪ before the stop change", "⏩ after the stop change", "🧪 ", "🏦 ", "🕐 ", "🚦 ", "📊 ", "pair ",
+                # the dip bell's own block (so with_record twice never stacks it)
+                "🟢 dip entries", "🟡 dip entries", "🔴 dip entries", "⚪ dip entries", "all windows: ")
 _SIMPLE_SWAP = ((" · 🟢 WITH THE MARKET", " · with the market"), (" · 🟡 BTC ABOVE ITS 50-DAY", " · BTC above its 50-day"))
 
 
@@ -545,6 +599,119 @@ def reply_line(tier: str, side, ts: float, now: float | None = None) -> str:
                 + (" (few)" if c[2] < tg_cells.THIN_N else ""))
     except Exception:
         return ""
+
+
+# ───────── 🗓 the weekly green list check (user 2026-12-09: "The worker sends it weekly") ─────────
+# His question: "green might become yellow and yellow to green … change the signal buzz accordingly … every week if
+# there is a need. how can we do so ? … either manually like i uplaod the latest or you can do it on your own".
+# The option he took: once a week the worker sends ONE message, read from its own live ledger: the windows on his
+# list that are now under the bar, and the windows that are not on his list and are now at the bar or over it with
+# CHECK_MIN_N or more trades. Nothing moves by itself: the list changes only on his word.
+CHECK_WDAY, CHECK_HOUR = 0, 9          # Monday 09:00 PKT
+CHECK_MIN_N = 10                       # a window that is not on the list is named only with this many closed trades
+CHECK_MAX_LINES = 18                   # a part of the message never runs longer (Telegram's 4,096 characters)
+CHECK_STREAM = "green_check"           # signals stream: one row per message sent (the worker's "already sent" mark)
+# the bells the check walks, by class: the ones that can ring on that class (apex_v2 = the side's own APEX V2 bell)
+CHECK_BELLS = {"stock": ("conv_revival", "trig_strong", "elite_star", "elite_confirm"),
+               "coin": ("leg2_prime", "conv_revival", "elite_star", "elite_confirm", "prime_trig", "apex_v2", "star_takenow")}
+CHECK_NAME = {"conv_revival": "conviction revival", "trig_strong": "strong trigger", "elite_star": "elite star",
+              "elite_confirm": "confirmed entry", "prime_trig": "PRIME × strong trigger", "leg2_prime": "second leg × PRIME",
+              "apex_v2": "APEX V2", "star_takenow": "star × take-now"}
+
+
+def check_slot(now: float) -> float:
+    """Epoch of the latest weekly slot (CHECK_WDAY, CHECK_HOUR:00 PKT) at or before `now`."""
+    now = float(now)
+    t = time.gmtime(now + 5 * 3600)                     # the PKT wall clock
+    into_week = ((t.tm_wday - CHECK_WDAY) % 7) * 86400 + t.tm_hour * 3600 + t.tm_min * 60 + t.tm_sec
+    slot = now - into_week + CHECK_HOUR * 3600
+    return slot if slot <= now else slot - 7 * 86400
+
+
+def green_check_cells(now: float | None = None):
+    """-> (under, extra, thin, empty). under = [(label, cell)] the windows on his list that are not over the bar now;
+    extra = [(label, cell)] windows NOT on his list that are over the bar with CHECK_MIN_N+ trades; thin = how many
+    more are over the bar on fewer trades; empty = listed windows with no closed trade yet. Cells as on the bells:
+    the bell's own closed desk seats of that class and side since the stop rule, by the PKT window of the open."""
+    now = time.time() if now is None else float(now)
+    under, extra, thin, empty = [], [], 0, 0
+    for cls in ("stock", "coin"):
+        for sd in ("LONG", "SHORT"):
+            listed = GREEN.get((cls, sd), {})
+            for name in CHECK_BELLS[cls]:
+                key = ("apex_v2_short" if sd == "SHORT" else "apex_v2_long") if name == "apex_v2" else name
+                rows = _green_rows(key, cls == "stock", now)
+                if rows is None:
+                    continue
+                mine = [(o, r) for s, o, r in rows if s == sd]
+                wins = listed.get(key, frozenset())
+                who = f"{cls} {sd.lower()}s · " + ("gated star" if (name == "elite_star" and cls == "coin") else CHECK_NAME[name])
+                if wins == ALL_DAY:
+                    c = _cell(r for _, r in mine)
+                    if not c:
+                        empty += 1
+                    elif not _over_bar(c):
+                        under.append((who + " · every hour", c))
+                    continue
+                for w in WINDOWS:
+                    c = _cell(r for o, r in mine if tg_cells.window_of(o) == w)
+                    if w in wins:
+                        if not c:
+                            empty += 1
+                        elif not _over_bar(c):
+                            under.append((f"{who} · {w}", c))
+                    elif _over_bar(c):
+                        if c[2] >= CHECK_MIN_N:
+                            extra.append((f"{who} · {w}", c))
+                        else:
+                            thin += 1
+    return under, extra, thin, empty
+
+
+def green_check(now: float | None = None) -> str:
+    """🗓 The weekly message (see the block comment above). Plain lines, one mark a part, no lights on the rows."""
+    now = time.time() if now is None else float(now)
+    under, extra, thin, empty = green_check_cells(now)
+    bar = f"{GREEN_BAR:.0f}%"
+
+    def row(lab, c):
+        return (f"• {lab}: {c[0]:.0f}% · {c[1]:+.2f}R · {c[2]}" + (" (few)" if c[2] < tg_cells.THIN_N else ""))
+
+    def part(items):
+        out = [row(lab, c) for lab, c in items[:CHECK_MAX_LINES]]
+        if len(items) > CHECK_MAX_LINES:
+            out.append(f"… and {len(items) - CHECK_MAX_LINES} more")
+        return out
+
+    lines = [f"🗓 *WEEKLY GREEN LIST CHECK* · {time.strftime('%a %d %b', time.gmtime(now + 5 * 3600))} · {_hm(now)} PKT",
+             f"your bar: {bar} won with the average trade above zero · trades since {RULE_SINCE_LABEL} · win % · average R · trades",
+             ""]
+    if under:
+        lines.append(f"⚠️ *On your list, now under the bar* ({len(under)})")
+        lines += part(under)
+    else:
+        lines.append(f"✅ *Every window on your list with a closed trade is at {bar} or more*")
+    if empty:
+        lines.append(f"listed with no closed trade yet: {empty}")
+    lines.append("")
+    if extra:
+        lines.append(f"🟢 *Not on your list, now at {bar}+* with {CHECK_MIN_N} or more trades ({len(extra)})")
+        lines += part(extra)
+    else:
+        lines.append(f"🟢 *Not on your list, now at {bar}+* with {CHECK_MIN_N} or more trades: none")
+    if thin:
+        lines.append(f"at {bar}+ on under {CHECK_MIN_N} trades: {thin} more window{'' if thin == 1 else 's'}, left out as too few to read")
+    try:
+        dips = []
+        for sd in ("LONG", "SHORT"):
+            c = _cell(r for s, _, r in (_green_rows("revival_dip", True, now) or []) if s == sd)
+            dips.append(f"stock {sd.lower()}s " + (f"{bar_light(c)} {c[0]:.0f}% · {c[1]:+.2f}R · {c[2]}"
+                                                    + (" (few)" if c[2] < tg_cells.THIN_N else "") if c else "⚪ no closed trade"))
+        lines += ["", "dip entries (they ring under a revival that rang): " + " · ".join(dips)]
+    except Exception:
+        pass
+    lines += ["", "Nothing moves on or off the list by itself: it changes only on your word."]
+    return "\n".join(lines)
 
 
 def stock_trigger_card(a: dict, px: float, now: float) -> str:

@@ -30,6 +30,9 @@ REGISTRY = [
     # own switch says; a bell that is not on the list stays silent even when its switch is on.
     ("TG_GREEN_ONLY", "🟢 GREEN LIST ONLY · every entry bell", None,
      "on since 9 Dec on his word: a bell rings only in the windows on his list for its class and side; a bell that is not on the list stays silent even with its switch on. Off = every fire of the bells that are on, as before 9 Dec"),
+    # 🗓 2026-12-09 evening (user: "The worker sends it weekly"): one message a week, never an entry bell
+    ("TG_GREEN_WEEKLY", "🗓 WEEKLY GREEN LIST CHECK · Mondays 09:00 PKT", None,
+     "one message a week from the worker: the windows on his list now under 70%, and the windows not on his list now at 70% or more with 10+ trades · nothing moves on or off the list by itself"),
     ("TG_CONFIRM_STOCK", "🏦 💎✅ ELITE CONFIRMED ENTRY · stocks", "elite_confirm", "🎮 demo stream · a stock card with stock numbers only"),
     ("TG_STAR_STOCK", "🏦 ⭐ ELITE STAR, every fire · stocks", "elite_star", "🎮 demo stream · no gate on stocks; the 1H verdict and GO fast / late reply in its thread"),
     ("TG_CONV_REVIVAL", "🏦 💎⚡ CONVICTION REVIVAL · stocks", "go_revived", "🎮 demo stream (GO revived) · entered at the GO"),
