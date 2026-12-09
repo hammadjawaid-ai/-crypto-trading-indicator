@@ -1109,3 +1109,28 @@ know". Asked whether it should also follow every Monday check: "Yes: now only".
   stocks message and is tried three times. It rides on `TG_GREEN_ONLY`.
 - `GREEN_LIST_WEEKLY = False`: the list does not follow the weekly check. True = it does.
 - Guard: `.tg_green_test.py` (138).
+
+## 💥🔮 STRONG TRIGGER × KRONOS: A BELL ON STOCKS AND COINS (2026-12-09, late night)
+
+User 2026-12-09, after the table of the best streams showed the records-only desk tier `trig_strong_kr`: "add strong
+trigger x kronos bell for stocks and deploy and also for coins".
+
+- **What rings** (bell key `trig_kr`): a ⚡ STRONG trigger whose cached Kronos read (within `KR_TTL`) points the same
+  way as the trade. It is the fire the desk has recorded as `trig_strong_kr` / `tok:trig_strong_kr` since 17 Aug (stocks 16 Oct); the
+  bell goes out only when the desk opened that seat, so the bell and the record are the same trades.
+- **Where**: both classes, both sides, every hour (`tg_roster.GREEN["trig_kr"] = ALL_DAY` in all four blocks). He
+  named no windows; the record he was shown was the whole stream.
+- **Switches**: `TG_TRIG_KR_STOCK` and `TG_TRIG_KR_COIN`, one a class, both on, both on the Bells page.
+- **One bell a fire**: a stock fire that rings as the 💥🔮 bell does not also ring the plain 💥 stock strong trigger
+  bell (`_kr_rang`). If the 💥🔮 send fails, the plain bell still goes in its listed windows.
+- **The card** (`tg_roster.trigger_kr_card`): header, the plan, the broken level, "🔮 Kronos agrees: its forecast
+  points up / down", the US session line on a stock, then the stop rule's stop and the record block of its own tier
+  by class and side (`BELL_TIER["trig_kr"] = "trig_strong_kr"`). It has the TP1 HIT ping.
+- **The 📋 list and the Monday check** carry it (`LIST_ORDER`, `CHECK_BELLS`). The list changed, so its tag changed
+  and the worker sends the 📋 list once after this deploy.
+- Nothing else moves: the record, the desk seat and the demo feed (`strig_kr`) are as before, bell or no bell.
+- Told to him, 9 Dec ledger, since the stop change: stocks 88% / +0.36R (56): longs 84% / +0.31R (45), shorts 100% /
+  +0.57R (11); coins 78% / +0.12R (221): longs 77% / +0.09R (158), shorts 79% / +0.17R (63). Before the stop change
+  coin longs were 60% / −0.02R (227) and the stock record is 12 trades. The stream was found by scanning about 45
+  desk tiers after the fact, and the coin bell is about ten fires a day.
+- Guard: `.tg_green_test.py` (155, section 12).

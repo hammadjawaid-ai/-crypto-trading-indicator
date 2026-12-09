@@ -86,8 +86,8 @@ check("nothing else is on the list: gated APEX V2, star × take-now, A-grade, KR
           for s in (STK, COIN) for sd in ("LONG", "SHORT")))
 check("a coin strong trigger and a stock PRIME pair are not on it", rings("trig_strong", COIN, "LONG") == set() and rings("trig_strong", COIN, "SHORT") == set()
       and rings("leg2_prime", STK, "LONG") == set() and rings("prime_trig", STK, "SHORT") == set())
-check("the list holds exactly four class × side blocks and 18 bell entries", set(tr.GREEN) == {("stock", "LONG"), ("stock", "SHORT"), ("coin", "LONG"), ("coin", "SHORT")}
-      and sum(len(v) for v in tr.GREEN.values()) == 18)
+check("the list holds exactly four class × side blocks and 22 bell entries", set(tr.GREEN) == {("stock", "LONG"), ("stock", "SHORT"), ("coin", "LONG"), ("coin", "SHORT")}
+      and sum(len(v) for v in tr.GREEN.values()) == 22)
 check("the window is the PKT window of the bell: 12:59 is 09–13, 13:00 is 13–17, 00:59 is 21–01, 01:00 is 01–05",
       tr.green_ok("trig_strong", STK, "SHORT", at(9, 12, 59))[0] and not tr.green_ok("trig_strong", STK, "SHORT", at(9, 13, 0))[0]
       and tr.green_ok("elite_star", COIN, "LONG", at(9, 0, 59))[0] and not tr.green_ok("elite_star", COIN, "LONG", at(9, 1, 0))[0])
@@ -260,7 +260,7 @@ rs = {"stop": 106.0, "rule": "15m swing"}
 check("the stop rule swaps its SL and re-cuts the R figures", "SL `106`" in tr.rule_card(tcard, dict(a, entry=99.7), rs, "trig_strong", NOW)
       and "TP1 `96` (+0.6R)" in tr.rule_card(tcard, dict(a, entry=99.7), rs, "trig_strong", NOW))
 i0 = W.index('_seat_t = shadow_trader.open_from_signal(')
-blk = W[i0:i0 + 1500]
+blk = W[i0:i0 + 4500]      # the 💥🔮 Kronos bell sits between the seat and this bell since the night of 9 Dec
 check("worker: it rings only when the desk opened the seat, on a stock, on its switch, on the green list, and logs the bell",
       "if (_seat_t and TG_TRIG_STRONG_STOCK and tg_roster.is_stock(a[\"symbol\"])" in blk and 'and _green("trig_strong", a["symbol"], a["side"])):' in blk
       and 'tg_roster.stock_trigger_card(a, px, time.time()), _sig_t, "trig_strong"))' in blk and '_tg_rang("trig_strong", _sig_t)' in blk
@@ -290,8 +290,9 @@ SITES = ['elif not _green("revival_dip", w["symbol"], w["side"], float(now),',
          'tg.send if (TG_KR_PREMIUM and _green("kr_premium", _sp2.get("symbol"), "LONG"))',
          'and _green("arrival_t1", a["symbol"], "LONG")):',
          'if not TG_GO_LIVE or not _green(',
-         'and _green("trig_strong", a["symbol"], a["side"])):']
-check("every entry bell's send site asks the list (12 sites)", all(W.count(s) == 1 for s in SITES) and W.count("_green(") == 13, [s for s in SITES if W.count(s) != 1] or W.count("_green("))
+         'and _green("trig_strong", a["symbol"], a["side"])):',
+         'and _green("trig_kr", a["symbol"], a["side"])):']
+check("every entry bell's send site asks the list (13 sites)", all(W.count(s) == 1 for s in SITES) and W.count("_green(") == 14, [s for s in SITES if W.count(s) != 1] or W.count("_green("))
 check("a star the list keeps off rings no thread: the same silent path as a gated star", 'ok, _m9, _ids9 = False, "green list", None' in W
       and W.index('ok, _m9, _ids9 = False, "gated", None') < W.index('ok, _m9, _ids9 = False, "green list", None') < W.index('_msg9 = _rule_card(_msg9, _pmx, "elite_star" if _star9 else "elite_agrade")'))
 check("the star's gate and its stamp are untouched (the gated record keeps its meaning)", re.search(r"^STAR_UNGATED_1317 = True\b", W, re.M) and re.search(r"^TG_GATES = True$", W, re.M)
@@ -406,7 +407,7 @@ check("on his list and not over the bar: the two confirmed entry cells of sectio
       and [u[1][2] for u in under] == [2, 4] and under[0][1][0] == 50.0 and under[1][1][0] == 75.0 and under[1][1][1] < 0, under)
 check("not on his list, over the bar with 10+ trades: the APEX V2 short window", [(e[0], round(e[1][0]), e[1][2]) for e in extra] == [("coin shorts · APEX V2 · 13–17", 83, 12)], extra)
 check("over the bar on under 10 trades is counted, not named", thin == 1, thin)
-check("listed windows with no closed trade are counted (37 listed cells, 5 with trades)", empty == 32, empty)
+check("listed windows with no closed trade are counted (41 listed cells, 5 with trades)", empty == 36, empty)
 msg = tr.green_check(CN)
 ML = msg.split("\n")
 check("the message: header with the day, the bar, the two parts, the dip line, the last line",
@@ -414,7 +415,7 @@ check("the message: header with the day, the bar, the two parts, the dip line, t
       and "⚠️ *On your list, now under the bar* (2)" in ML
       and f"• stock longs · confirmed entry · 21–01: 50% · {under[0][1][1]:+.2f}R · 2 (few)" in ML
       and f"• stock shorts · confirmed entry · 21–01: 75% · {under[1][1][1]:+.2f}R · 4 (few)" in ML
-      and "listed with no closed trade yet: 32" in ML
+      and "listed with no closed trade yet: 36" in ML
       and "🟢 *Not on your list, now at 70%+* with 10 or more trades (1)" in ML and "• coin shorts · APEX V2 · 13–17: 83% · +0.67R · 12" in ML
       and "at 70%+ on under 10 trades: 1 more window, left out as too few to read" in ML
       and "dip entries (they ring under a revival that rang): stock longs 🟡 67% · +0.33R · 6 (few) · stock shorts 🔴 33% · -0.33R · 3 (few)" in ML
@@ -477,8 +478,8 @@ check("two messages, stocks then coins, each one Telegram message with balanced 
 check("the head: what the numbers are, the lights on his bar, and how many ringing windows are thin, before any row",
       all(x.split("\n")[1] == "what rings now, with its record since 17 Nov (the stop change): win % / average R (closed trades)"
           and x.split("\n")[2] == "🟢 70%+ with the average above zero · 🟡 60–70% or a losing average · 🔴 under 60% · ⚪ no trade yet" for x in LP)
-      and re.fullmatch(r"⚠️ \d+ of 17 ringing windows hold under 10 trades \(thin\): too few to trust yet", LP[0].split("\n")[3])
-      and re.fullmatch(r"⚠️ \d+ of 20 ringing windows hold under 10 trades \(thin\): too few to trust yet", LP[1].split("\n")[3]),
+      and re.fullmatch(r"⚠️ \d+ of 19 ringing windows hold under 10 trades \(thin\): too few to trust yet", LP[0].split("\n")[3])
+      and re.fullmatch(r"⚠️ \d+ of 22 ringing windows hold under 10 trades \(thin\): too few to trust yet", LP[1].split("\n")[3]),
       LP[0].split("\n")[:4] + LP[1].split("\n")[3:4])
 
 
@@ -600,6 +601,83 @@ tr.green_list_card = _card
 check("the default: the list does not follow the weekly check (asked, he chose 'Yes: now only')", re.search(r"(?m)^GREEN_LIST_WEEKLY = False[ ]*$", W) is not None)
 check("cycle() looks once a cycle, right after the weekly check", W.count("_green_list_once(time.time())") == 1
       and W.index("_green_weekly(time.time())") < W.index("_green_list_once(time.time())") < W.index("# 🎮 GEN 16 POOLS (user 2026-09-14"))
+
+print("12. 💥🔮 the strong trigger × Kronos bell (user 2026-12-09: 'add strong trigger x kronos bell for stocks and deploy and also for coins')")
+check("on the list for the whole day, both sides, both classes", all(rings("trig_kr", s, sd) == ALL for s in (STK, COIN) for sd in ("LONG", "SHORT"))
+      and all(tr.GREEN[(c, sd)]["trig_kr"] == tr.ALL_DAY for c in ("stock", "coin") for sd in ("LONG", "SHORT")))
+check("a bell of its own: label, TP1 ping, its own desk tier on both classes",
+      tr.LABEL["trig_kr"] == "💥🔮 STRONG TRIGGER × KRONOS" and "trig_kr" in tr.TP1_PING and tr.BELL_TIER["trig_kr"] == "trig_strong_kr"
+      and tr.STOCK_TIER["trig_kr"] == "trig_strong_kr" and tr.class_ok("trig_kr", STK) and tr.class_ok("trig_kr", COIN))
+ak = {"symbol": STK, "base": STK.replace("USDT", ""), "side": "LONG", "stop": 96.0, "tp1": 104.0, "tp2": 108.0, "trigger": 99.8, "conf": 61}
+tk = tr.trigger_kr_card(ak, 100.0, NOW).split("\n")
+check("the stock card: header, plan, the break, the Kronos line, the session",
+      len(tk) == 5 and tk[0].startswith(f"💥🔮 *STRONG TRIGGER × KRONOS · STOCK — {STK.replace('USDT', '')} LONG · TAKE · ") and tk[0].endswith(" PKT*")
+      and tk[1].startswith("entry `100` · SL `96` · TP1 `104` (+1.0R)") and tk[1].endswith(" · conf 61")
+      and tk[2] == "broke its armed level `99.8`: entered at the break" and tk[3] == "🔮 Kronos agrees: its forecast points up"
+      and tk[4].startswith("🏛 US market"), tk)
+ck = tr.trigger_kr_card({"symbol": COIN, "base": "SOL", "side": "SHORT", "stop": 104.0, "tp1": 96.0, "tp2": 92.0}, 100.0, NOW).split("\n")
+check("the coin card: no stock mark, no session line, the forecast points down",
+      len(ck) == 4 and ck[0].startswith("💥🔮 *STRONG TRIGGER × KRONOS — SOL SHORT · TAKE · ") and ck[2] == "broke its armed level: entered at the break"
+      and ck[3] == "🔮 Kronos agrees: its forecast points down", ck)
+rk = tr.rule_card("\n".join(tk), dict(ak, entry=100.0), {"stop": 94.0, "rule": "15m swing"}, "trig_kr", NOW)
+check("the stop rule swaps its SL and re-cuts the R figures, like any entry bell", "SL `94`" in rk and "TP1 `104` (+0.7R)" in rk and "SL `96`" not in rk, rk)
+con = ws._open()
+for i, r in enumerate((1.0, 0.5, 0.4, -1.0)):                    # stock longs: 3 of 4, +0.225R, all since the stop change
+    con.execute("INSERT INTO shadow_trades (tier, symbol, side, entry, stop, opened_at, status, closed_at, pnl_r) VALUES (?,?,?,100,96,?,'CLOSED',?,?)",
+                ("tok:trig_strong_kr", STK, "LONG", at(1 + i, 6), at(1 + i, 7), r))
+for o, r in ((at(10, 10, mo=11), -1.0), (at(2, 10), 1.0), (at(3, 22), 1.0)):   # coin shorts: one loss before the change, two wins after
+    con.execute("INSERT INTO shadow_trades (tier, symbol, side, entry, stop, opened_at, status, closed_at, pnl_r) VALUES (?,?,?,100,104,?,'CLOSED',?,?)",
+                ("trig_strong_kr", COIN, "SHORT", o, o + 3600, r))
+con.execute("INSERT INTO shadow_trades (tier, symbol, side, entry, stop, opened_at, status, closed_at, pnl_r) VALUES (?,?,?,100,96,?,'CLOSED',?,?)",
+            ("trig_strong", COIN, "SHORT", at(2, 11), at(2, 12), -1.0))                # the plain tier is another record
+con.commit()
+con.close()
+tr._BELL_CACHE.clear(); tr._STOCK_CACHE.clear(); tr._CONV_CACHE.clear()
+check("its record is its own desk tier by class and side, since the stop change, one line for a whole-day bell",
+      tr.record_block("trig_kr", STK, "LONG", NOW) == "⏩ after the stop change (17 Nov): 🟢 longs 75% / +0.23R (4, thin) · rings every hour, on your list",
+      tr.record_block("trig_kr", STK, "LONG", NOW))
+check("a coin: the before line when something closed before the change, each line with its light",
+      tr.record_block("trig_kr", COIN, "SHORT", NOW) == "⏪ before the stop change: 🔴 shorts 0% / -1.00R (1, thin)\n"
+      "⏩ after the stop change (17 Nov): 🟢 shorts 100% / +1.00R (2, thin) · rings every hour, on your list", tr.record_block("trig_kr", COIN, "SHORT", NOW))
+check("a side with no closed trade says so, and the TP1 HIT ping carries the same block",
+      tr.record_block("trig_kr", COIN, "LONG", NOW) == "⏩ after the stop change (17 Nov): ⚪ longs no closes yet · rings every hour, on your list"
+      and tr.ping_stamp("trig_kr", COIN, "SHORT", NOW) == "\n" + tr.record_block("trig_kr", COIN, "SHORT", NOW), tr.record_block("trig_kr", COIN, "LONG", NOW))
+check("worker: one switch a class, both on", aw.TG_TRIG_KR_STOCK is True and aw.TG_TRIG_KR_COIN is True
+      and re.search(r"^TG_TRIG_KR_STOCK = True$", W, re.M) and re.search(r"^TG_TRIG_KR_COIN = True$", W, re.M))
+ik = W.index('_seat_k = shadow_trader.open_from_signal(')
+bk = W[ik:ik + 1900]
+check("worker: it rings only when the desk opened the trig_strong_kr seat, on its class's switch, on the green list, and logs the bell",
+      '"trig_strong_kr", _sig_t, px)' in bk
+      and 'if (_seat_k and (TG_TRIG_KR_STOCK if tg_roster.is_stock(a["symbol"]) else TG_TRIG_KR_COIN)' in bk
+      and 'and not _bstock_quiet(a["symbol"])' in bk and 'and _green("trig_kr", a["symbol"], a["side"])):' in bk
+      and 'tg_roster.trigger_kr_card(a, px, time.time()), _sig_t, "trig_kr"))' in bk and '_tg_rang("trig_kr", _sig_t)' in bk, bk[:300])
+ip = W.index('if (_seat_t and TG_TRIG_STRONG_STOCK and tg_roster.is_stock(a["symbol"])')
+check("one bell a fire: a stock fire that rang as the Kronos bell does not also ring the plain strong trigger bell",
+      W.index("_kr_rang = False") < W.index('_tg_rang("trig_kr", _sig_t)') < W.index("_kr_rang = True") < ip
+      and "and not _kr_rang" in W[ip:ip + 200] and W.count("_kr_rang = False") == 1 and W.count("_kr_rang = True") == 1)
+check("the record and the demo feed are as before: the seat opens whenever Kronos agrees, bell or no bell",
+      W.count('store.record_signal("trig_strong_kr",') == 1 and W.count('"src": "strig_kr"') == 1 and W.count("if _kr_agree:") == 2
+      and W.index("if _kr_agree:") < W.index('store.record_signal("trig_strong_kr",') < ik < ip < W.index('"src": "strig_kr"'))
+d12 = ts.code_defaults()
+check("the two switches are on the Bells page with the bell's own desk tier", d12.get("TG_TRIG_KR_STOCK") is True and d12.get("TG_TRIG_KR_COIN") is True
+      and {("TG_TRIG_KR_STOCK", "trig_strong_kr"), ("TG_TRIG_KR_COIN", "trig_strong_kr")} <= {(r[0], r[2]) for r in ts.REGISTRY})
+check("the page's banner names it", "strong trigger × Kronos every hour" in P)
+check("the 📋 list and the Monday check carry it", all("trig_kr" in tr.LIST_ORDER[c] and "trig_kr" in tr.CHECK_BELLS[c] for c in ("stock", "coin"))
+      and tr.LIST_NAME["trig_kr"] == "💥🔮 *Strong trigger × Kronos*" and tr.CHECK_NAME["trig_kr"] == "strong trigger × Kronos")
+LP12 = tr.green_list_card(NOW)
+check("the list message shows it under each class and side as an every-hour bell with its record",
+      len(LP12) == 2 and all(x.count("💥🔮 *Strong trigger × Kronos* · rings every hour\n• all 24h: ") == 2 for x in LP12)
+      and "💥🔮 *Strong trigger × Kronos* · rings every hour\n• all 24h: 🟢 75% / +0.23R (4, thin)" in LP12[0]
+      and "💥🔮 *Strong trigger × Kronos* · rings every hour\n• all 24h: 🟢 100% / +1.00R (2, thin)" in LP12[1], [x.count("Kronos") for x in LP12])
+tag12 = tr.green_list_tag()
+keep12 = {k: dict(v) for k, v in tr.GREEN.items()}
+for v in tr.GREEN.values():
+    v.pop("trig_kr")
+old12 = tr.green_list_tag()
+for k, v in keep12.items():
+    tr.GREEN[k].clear()
+    tr.GREEN[k].update(v)
+check("the list changed, so the worker sends the 📋 list once after this deploy", tag12 != old12 and tr.green_list_tag() == tag12, (tag12, old12))
 
 print(f"\n{PASS} passed, {len(FAIL)} failed")
 for f in FAIL:

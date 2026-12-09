@@ -1732,8 +1732,44 @@ def _trigger_watch() -> None:
                         # 💥 2026-12-09 the green list: the strong trigger on a tokenized stock rings in its
                         # listed windows (longs 01–05 / 05–09 / 13–17 PKT, shorts 09–13), and only when the desk
                         # opened the seat, so the bell and the tok:trig_strong record are the same trades.
+                        _h2 = _KR_CACHE.get(a["symbol"])
+                        _s2 = (_h2["s"] if _h2 and
+                               time.time() - _h2["t"] <= KR_TTL
+                               else None)
+                        _kr_agree = bool(_s2 and (
+                                (_s2.get("direction") == "UP"
+                                 and a["side"] == "LONG")
+                                or (_s2.get("direction") == "DOWN"
+                                    and a["side"] == "SHORT")))
+                        _kr_rang = False
+                        if _kr_agree:
+                            store.record_signal("trig_strong_kr",
+                                                _sig_t)
+                            _seat_k = shadow_trader.open_from_signal(
+                                "trig_strong_kr", _sig_t, px)
+                            # 💥🔮 2026-12-09 night (user: "add strong trigger x kronos bell for stocks and deploy
+                            # and also for coins"): the strong trigger whose cached Kronos read points the same
+                            # way rings on both classes, every hour, each class on its own switch, and only when
+                            # the desk opened the trig_strong_kr seat, so the bell and the record are the same
+                            # trades. It is on the green list for the whole day (tg_roster.GREEN "trig_kr").
+                            try:
+                                if (_seat_k and (TG_TRIG_KR_STOCK if tg_roster.is_stock(a["symbol"]) else TG_TRIG_KR_COIN)
+                                        and not _bstock_quiet(a["symbol"])
+                                        and _green("trig_kr", a["symbol"], a["side"])):
+                                    _ok_k, _m_k = tg.send(_rule_card(
+                                        tg_roster.trigger_kr_card(a, px, time.time()), _sig_t, "trig_kr"))
+                                    if _ok_k:
+                                        _tg_rang("trig_kr", _sig_t)
+                                        _kr_rang = True
+                                    print(f"  [roster] trig_kr {a['symbol']} {a['side']} "
+                                          f"sent={_ok_k} {_m_k}", flush=True)
+                            except Exception as _tkb_exc:
+                                print("[trigger] strong trigger x kronos bell error:", _tkb_exc, flush=True)
+                        # the plain stock strong trigger bell, unless this same fire just rang as the 💥🔮 bell
+                        # (one bell a fire: the Kronos bell is the same entry with the forecast named on it)
                         try:
                             if (_seat_t and TG_TRIG_STRONG_STOCK and tg_roster.is_stock(a["symbol"])
+                                    and not _kr_rang
                                     and not _bstock_quiet(a["symbol"])
                                     and _green("trig_strong", a["symbol"], a["side"])):
                                 _ok_t, _m_t = tg.send(_rule_card(
@@ -1744,19 +1780,7 @@ def _trigger_watch() -> None:
                                       f"sent={_ok_t} {_m_t}", flush=True)
                         except Exception as _tsb_exc:
                             print("[trigger] stock strong trigger bell error:", _tsb_exc, flush=True)
-                        _h2 = _KR_CACHE.get(a["symbol"])
-                        _s2 = (_h2["s"] if _h2 and
-                               time.time() - _h2["t"] <= KR_TTL
-                               else None)
-                        if _s2 and (
-                                (_s2.get("direction") == "UP"
-                                 and a["side"] == "LONG")
-                                or (_s2.get("direction") == "DOWN"
-                                    and a["side"] == "SHORT")):
-                            store.record_signal("trig_strong_kr",
-                                                _sig_t)
-                            shadow_trader.open_from_signal(
-                                "trig_strong_kr", _sig_t, px)
+                        if _kr_agree:
                             # 🎮 GEN 10 seat feed (user 2026-09-07
                             # order 5): the kronos-agreeing subset of
                             # ⚡ strong fires is its own demo stream —
@@ -2588,6 +2612,13 @@ _GREEN_LIST = {"done": False, "fails": 0}    # in-memory: this list is out (or g
 # 05–09, 13–17 PKT · shorts 09–13). It had none: the 💥 TRIGGER bell was muted on 17 Sep. It rings when the desk
 # opens the tok:trig_strong seat, so the bell and the record are the same trades. Coins: no bell.
 TG_TRIG_STRONG_STOCK = True
+# 💥🔮 the strong trigger with Kronos agreeing: a bell since the night of 2026-12-09 on his word ("add strong trigger x
+# kronos bell for stocks and deploy and also for coins"), after the stream table since the stop change showed its
+# desk tier (trig_strong_kr, records only since 17 Aug, stocks since 16 Oct) at stocks 88% / +0.36R (56) and coins 78% / +0.12R (221).
+# One switch a class. It rings when the desk opens the trig_strong_kr seat, every hour (on the green list for the
+# whole day, both sides); a stock fire that rings here does not also ring the plain 💥 stock bell.
+TG_TRIG_KR_STOCK = True
+TG_TRIG_KR_COIN = True
 STAR_LEG2_REC = "stars with one in the 6h before 69% / +0.37R (16, thin) vs 54% / +0.10R (556) without"
 STAR_CONFIRM_REC = "gated stars with one in the 6h before 65% / +0.43R (55) vs 57% / +0.07R (51) without"
 ROSTER_TS = 1794872916    # the roster cut-over (17 Nov 2026): 🏦 TP1 pings for bells rung before it bridge from the old streams for 48h

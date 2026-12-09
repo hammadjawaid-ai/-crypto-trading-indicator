@@ -40,19 +40,22 @@ LABEL = {"elite_star": "⭐ ELITE STAR", "elite_agrade": "💎🏆 A-GRADE", "el
          "star_takenow": "⭐✅🔥 STAR × TAKE NOW HOT", "confirm_star": "💎✅⭐ CONFIRMED after a GATED STAR",
          "apex_v2_short": "🏆🔻 APEX V2 SHORT", "apex_v2_long": "🏆🔺 APEX V2 LONG", "conv_revival": "💎⚡ CONVICTION REVIVAL",
          "kr_premium": "⚡🔮 KR-STRONG PREMIUM", "revival_dip": "💎⚡🔻 REVIVAL DIP",
-         "trig_strong": "💥 STRONG TRIGGER"}       # a stock bell since 2026-12-09 (the green list)
+         "trig_strong": "💥 STRONG TRIGGER",       # a stock bell since 2026-12-09 (the green list)
+         "trig_kr": "💥🔮 STRONG TRIGGER × KRONOS"}  # stocks and coins since the night of 2026-12-09
 # 🏦 TP1 HIT ping: only for bells that rang, and for every bell on the roster (user 2026-11-17, after the first
 # build left three out: "add tp1 ones to the ones that rings so add it"). The log holds rung bells only, so a muted
 # bell can never ping. Remove a key to silence its ping.
 TP1_PING = frozenset({"elite_star", "elite_agrade", "elite_confirm", "leg2_prime", "prime_trig", "confirm_star",
                       "kr_premium", "apex_v2_short", "apex_v2_long", "conv_revival", "star_takenow", "revival_dip",
-                      "trig_strong"})
+                      "trig_strong", "trig_kr"})
 # the desk tier whose stock seats a bell's stock line reads
 STOCK_TIER = {"elite_star": "elite_star", "elite_confirm": "elite_confirm", "conv_revival": "go_revived",
-              "star_go": "star_go_chase", "revival_dip": "revival_dip", "trig_strong": "trig_strong"}
+              "star_go": "star_go_chase", "revival_dip": "revival_dip", "trig_strong": "trig_strong",
+              "trig_kr": "trig_strong_kr"}
 STOCK_LABEL = {"elite_star": "⭐ stars, every fire", "elite_confirm": "💎✅ confirmed entries",
                "go_revived": "💎⚡ revivals entered at the GO", "star_go_chase": "⭐⚡ fast star GOs entered at the GO",
-               "revival_dip": "💎⚡🔻 revival dip entries", "trig_strong": "💥 strong triggers"}
+               "revival_dip": "💎⚡🔻 revival dip entries", "trig_strong": "💥 strong triggers",
+               "trig_strong_kr": "💥🔮 strong triggers with Kronos agreeing"}
 STOCK_TTL = 1800.0
 _STOCK_CACHE: dict = {}
 # the two crypto marks' records and the new cards' all-hours lines (16 Nov ledger, desk booking, in-sample)
@@ -216,7 +219,8 @@ BELL_TIER = {"elite_star": "elite_star", "elite_agrade": "elite_agrade", "elite_
              "leg2_prime": "leg2_prime", "prime_trig": "prime_trig", "star_takenow": "star_takenow",
              "apex_v2_short": "apex_v2", "apex_v2_long": "apex_v2", "conv_revival": "go_revived",
              "star_prime": "star_prime", "star_trig": "star_trig", "star_apexv2": "star_apexv2", "conv_prime": "conv_prime",
-             "trig_strong": "trig_strong"}     # no bell of this name: the demo's window light reads the tier (demo_light)
+             "trig_strong": "trig_strong",     # no bell of this name: the demo's window light reads the tier (demo_light)
+             "trig_kr": "trig_strong_kr"}      # 💥🔮 the strong trigger with Kronos agreeing (a bell since 9 Dec, night)
 # 🎮 GEN 23: the demo's stream → the bell whose record is its window light. The ⭐ star's GO reads the star's.
 DEMO_BELL = {"elite_star": "elite_star", "star_go": "elite_star", "elite_confirm": "elite_confirm",
              "go_revived": "conv_revival", "apex_v2": "apex_v2_short", "star_takenow": "star_takenow",
@@ -359,11 +363,17 @@ GREEN: dict = {
     ("stock", "LONG"): {"conv_revival": frozenset({"01–05", "05–09", "13–17"}),
                         "trig_strong": frozenset({"01–05", "05–09", "13–17"}),
                         "elite_star": frozenset({"21–01", "09–13"}),
-                        "elite_confirm": frozenset({"09–13", "13–17", "21–01"})},
+                        "elite_confirm": frozenset({"09–13", "13–17", "21–01"}),
+                        # 💥🔮 the night of 9 Dec (user: "add strong trigger x kronos bell for stocks and deploy and
+                        # also for coins"): the strong trigger with Kronos agreeing, the whole day, both sides, both
+                        # classes (he named no windows; the record he saw was the whole stream)
+                        "trig_kr": ALL_DAY},
     ("stock", "SHORT"): {"conv_revival": frozenset({"01–05", "13–17", "21–01"}),
                          "trig_strong": frozenset({"09–13"}),
-                         "elite_confirm": frozenset({"09–13", "21–01"})},
+                         "elite_confirm": frozenset({"09–13", "21–01"}),
+                         "trig_kr": ALL_DAY},
     ("coin", "LONG"): {"leg2_prime": ALL_DAY,
+                       "trig_kr": ALL_DAY,
                        "conv_revival": frozenset({"13–17", "21–01"}),
                        "elite_star": frozenset({"21–01"}),                    # the gated star
                        "prime_trig": frozenset({"21–01", "01–05"}),
@@ -371,6 +381,7 @@ GREEN: dict = {
                        # apex v2 we deploy 01-05, 09-13, 17-21 and 21-01 · longs 21-01 only"): every APEX V2 fire
                        "apex_v2_long": frozenset({"21–01"})},
     ("coin", "SHORT"): {"leg2_prime": ALL_DAY,
+                        "trig_kr": ALL_DAY,
                         "prime_trig": frozenset({"01–05", "05–09", "09–13", "21–01"}),
                         "conv_revival": frozenset({"09–13", "21–01"}),
                         "elite_confirm": frozenset({"21–01"}),
@@ -680,9 +691,10 @@ CHECK_MIN_N = 10                       # a window that is not on the list is nam
 CHECK_MAX_LINES = 18                   # a part of the message never runs longer (Telegram's 4,096 characters)
 CHECK_STREAM = "green_check"           # signals stream: one row per message sent (the worker's "already sent" mark)
 # the bells the check walks, by class: the ones that can ring on that class (apex_v2 = the side's own APEX V2 bell)
-CHECK_BELLS = {"stock": ("conv_revival", "trig_strong", "elite_star", "elite_confirm"),
-               "coin": ("leg2_prime", "conv_revival", "elite_star", "elite_confirm", "prime_trig", "apex_v2", "star_takenow")}
+CHECK_BELLS = {"stock": ("conv_revival", "trig_strong", "trig_kr", "elite_star", "elite_confirm"),
+               "coin": ("leg2_prime", "trig_kr", "conv_revival", "elite_star", "elite_confirm", "prime_trig", "apex_v2", "star_takenow")}
 CHECK_NAME = {"conv_revival": "conviction revival", "trig_strong": "strong trigger", "elite_star": "elite star",
+              "trig_kr": "strong trigger × Kronos",
               "elite_confirm": "confirmed entry", "prime_trig": "PRIME × strong trigger", "leg2_prime": "second leg × PRIME",
               "apex_v2": "APEX V2", "star_takenow": "star × take-now"}
 
@@ -790,9 +802,10 @@ def green_check(now: float | None = None) -> str:
 # stands: green_list_tag is its "already sent" mark, so a deploy that changes the list sends the new one and a
 # restart sends nothing. Not under the weekly check: he chose "now only" (agent_worker.GREEN_LIST_WEEKLY).
 LIST_STREAM = "green_list"             # signals stream: one row per list sent (tier = green_list_tag())
-LIST_ORDER = {"stock": ("conv_revival", "trig_strong", "elite_star", "elite_confirm"),
-              "coin": ("leg2_prime", "conv_revival", "elite_star", "elite_confirm", "prime_trig", "apex_v2_short", "apex_v2_long")}
+LIST_ORDER = {"stock": ("conv_revival", "trig_strong", "trig_kr", "elite_star", "elite_confirm"),
+              "coin": ("leg2_prime", "trig_kr", "conv_revival", "elite_star", "elite_confirm", "prime_trig", "apex_v2_short", "apex_v2_long")}
 LIST_NAME = {"conv_revival": "💎⚡ *Conviction revival*", "trig_strong": "💥 *Strong trigger*", "elite_star": "⭐ *Elite star*",
+             "trig_kr": "💥🔮 *Strong trigger × Kronos*",
              "elite_confirm": "💎✅ *Confirmed entry*", "prime_trig": "💥🥇 *PRIME × strong trigger*",
              "leg2_prime": "🔥🥇 *Second leg × PRIME*", "apex_v2_short": "🏆 *APEX V2*", "apex_v2_long": "🏆 *APEX V2*"}
 
@@ -874,6 +887,27 @@ def stock_trigger_card(a: dict, px: float, now: float) -> str:
                   _plan(px, a["stop"], a["tp1"], a.get("tp2"))
                   + (f" · conf {a['conf']}" if a.get("conf") is not None else ""),
                   lvl or "broke its armed level: entered at the break", us_session(now)])
+
+
+def trigger_kr_card(a: dict, px: float, now: float) -> str:
+    """💥🔮 STRONG TRIGGER × KRONOS (a bell since the night of 2026-12-09, stocks and coins, every hour; user: "add
+    strong trigger x kronos bell for stocks and deploy and also for coins"): the armed level broke and the cached
+    Kronos forecast points the same way; entered at the break. a = the armed level's dict (symbol, base, side, stop,
+    tp1, tp2, trigger, conf). The record block under it is the bell's own desk tier, trig_strong_kr."""
+    side = str(a.get("side") or "").upper()
+    stock = is_stock(a.get("symbol"))
+    lvl = ""
+    try:
+        if a.get("trigger"):
+            lvl = f"broke its armed level `{float(a['trigger']):g}`: entered at the break"
+    except (TypeError, ValueError):
+        lvl = ""
+    return _join([f"💥🔮 *STRONG TRIGGER × KRONOS{' · STOCK' if stock else ''} — {_base(a)} {side} · TAKE · {_hm(now)} PKT*",
+                  _plan(px, a["stop"], a["tp1"], a.get("tp2"))
+                  + (f" · conf {a['conf']}" if a.get("conf") is not None else ""),
+                  lvl or "broke its armed level: entered at the break",
+                  f"🔮 Kronos agrees: its forecast points {'up' if side == 'LONG' else 'down'}",
+                  us_session(now) if stock else ""])
 
 
 # ───────── 🏦 the conviction revival DIP bell (stocks only, longs and shorts apart) ─────────

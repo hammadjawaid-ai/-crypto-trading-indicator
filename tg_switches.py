@@ -70,6 +70,12 @@ REGISTRY = [
     # Before: (None, "🎮 💥 STRONG TRIGGER", "trig_strong", "demo stream; it has no bell") and FIXED["trig_strong"] = False
     ("TG_TRIG_STRONG_STOCK", "🏦 💥 STRONG TRIGGER · stocks", "trig_strong",
      "🎮 demo stream · a bell since 9 Dec on his word, stocks only, in the green-list windows · coins have no bell"),
+    # 💥🔮 2026-12-09 night (user: "add strong trigger x kronos bell for stocks and deploy and also for coins"): the
+    # strong trigger whose Kronos read points the same way, one switch a class, the whole day on the green list
+    ("TG_TRIG_KR_STOCK", "🏦 💥🔮 STRONG TRIGGER × KRONOS · stocks", "trig_strong_kr",
+     "a bell since 9 Dec on his word · every hour, both sides · a fire that rings here does not also ring the plain stock strong trigger bell"),
+    ("TG_TRIG_KR_COIN", "🪙 💥🔮 STRONG TRIGGER × KRONOS · coins", "trig_strong_kr",
+     "a bell since 9 Dec on his word · every hour, both sides · about ten fires a day"),
 ]
 FLAGS = [r[0] for r in REGISTRY if r[0]]
 # bells with no switch: what the code does with them today (True rings, False silent on the phone)
