@@ -21,6 +21,8 @@ import tg_roster as tr      # noqa: E402
 import tg_switches as ts    # noqa: E402
 import worker_store as ws   # noqa: E402
 
+tr.INFO_SIMPLE = False      # 🟢 2026-12-09: this guard pins the cards as they printed before the green list's one-block record (.tg_green_test.py guards that)
+
 PASS, FAIL = 0, []
 
 
@@ -257,7 +259,7 @@ got = [r for r in ws.recent_by_stream(tr.BELL, 10)]
 check("the log reads back with the key in tier", len(got) == 2 and {r["tier"] for r in got} == {"leg2_prime"})
 check("TP1 ping set: every bell on the roster (user 2026-11-17: 'add tp1 ones to the ones that rings')",
       tr.TP1_PING == {"elite_star", "elite_agrade", "elite_confirm", "leg2_prime", "prime_trig", "confirm_star", "kr_premium",
-                      "apex_v2_short", "apex_v2_long", "conv_revival", "star_takenow", "revival_dip"}      # the stock dip bell, 2026-11-29
+                      "apex_v2_short", "apex_v2_long", "conv_revival", "star_takenow", "revival_dip", "trig_strong"}      # the stock dip bell, 2026-11-29 · the stock strong trigger, 2026-12-09
       and tr.ping_stamp("apex_v2_short", COIN, "SHORT", T0).startswith("\n🕐 ") and tr.ping_stamp("star_takenow", COIN, "LONG", T0).startswith("\n🕐 ")
       and tr.ping_stamp("conv_revival", STOCK, "LONG", T0).startswith("\n🏦 "))
 check("ping stamp: a coin prints the old coin cell first, a stock its stock line first",
@@ -283,7 +285,7 @@ want = {"TG_CONFIRM_STOCK": True, "TG_STAR_STOCK": True, "TG_CONV_REVIVAL": True
         "TG_STAR_APEXV2": False, "TG_CONV_PRIME": False, "TG_APEX_V2_GATED": False, "TG_GO_LIVE": False, "TG_TRIGKR_PRIME": False, "TG_ARRIVAL_T1": False,
         "TG_NEAR90": False, "TG_FREEZE": False,
         "TG_APEX_V2_LONG": True, "TG_CONFIRM_COIN": True, "TG_CONV_REVIVAL_COIN": True,      # the three coin bells of 2026-11-23
-        "TG_REVIVAL_DIP_LONG": True, "TG_REVIVAL_DIP_SHORT": True}      # the stock revival dip bell, a switch a side (2026-11-29)
+        "TG_REVIVAL_DIP_LONG": True, "TG_REVIVAL_DIP_SHORT": True, "TG_GREEN_ONLY": True, "TG_TRIG_STRONG_STOCK": True}      # the stock revival dip bell, a switch a side (2026-11-29)
 check("the roster's defaults", d == want, {k: (d.get(k), v) for k, v in want.items() if d.get(k) != v})
 check("the star's gate and the 13–17 window", re.search(r"^TG_GATES = True$", W, re.M) and re.search(r"^STAR_UNGATED_1317 = True\b", W, re.M))
 tmp = tempfile.mkdtemp(prefix="tgsw_")
@@ -320,8 +322,8 @@ check("pairs and PRIME × trigger follow the class rule", '"class-out" if not tg
 check("APEX V2: shorts and longs each on its own switch and key, never two bells for one fire",
       '_v2key = "apex_v2_short" if _sd2 == "SHORT" else "apex_v2_long"' in W
       and 'if ((TG_APEX_V2_SHORT if _sd2 == "SHORT" else (TG_APEX_V2_LONG and _sd2 == "LONG"))' in W
-      and "and tg_roster.class_ok(_v2key, _sym2) and not _bstock_quiet(_sym2)):" in W and "_tg_rang(_v2key, _sig2)" in W
-      and "if TG_APEX_V2_GATED and not _srang2 and not _bstock_quiet(_sym2):" in W)
+      and "and tg_roster.class_ok(_v2key, _sym2) and not _bstock_quiet(_sym2)" in W and "_tg_rang(_v2key, _sig2)" in W
+      and "if (TG_APEX_V2_GATED and not _srang2 and not _bstock_quiet(_sym2)" in W)
 check("conviction revival: each class on its own switch; the coin card, then the stock card; the old gated coin bell kept behind them",
       W.index("TG_CONV_REVIVAL if tg_roster.is_stock(_ew.get(\"symbol\"))") < W.index("tg_roster.coin_revival_card(") < W.index("tg_roster.stock_revival_card(")
       < W.index("# 💎 CONVICTION REVIVAL — its own bell (user 2026-11-07") and "else TG_CONV_REVIVAL_COIN)):" in W and "_fmt_conv_revival(\n" in W
@@ -332,7 +334,7 @@ i0 = W.index("        _rg_watch = []")
 blk = W[i0:i0 + 1700]
 check("TP1 ping: the rang-bell log cut to TP1_PING, with the 48h bridge", "store.recent_by_stream(tg_roster.BELL, 150)" in blk and "in tg_roster.TP1_PING]" in blk
       and "for _rg_stream in TP1_STREAMS:" not in W and ">= ROSTER_TS:" in blk and "tg_roster.ping_stamp(_rg_src, _rg_sym, _rg_side, _rg_ts)" in W)
-check("every rung entry bell writes the log (star / A-grade, confirm, pairs, PRIME × trigger, APEX V2 both sides, KR premium, coin revival, stock revival, the stock revival dip)", W.count("_tg_rang(") == 10, W.count("_tg_rang("))
+check("every rung entry bell writes the log (star / A-grade, confirm, pairs, PRIME × trigger, APEX V2 both sides, KR premium, coin revival, stock revival, the stock revival dip, the stock strong trigger)", W.count("_tg_rang(") == 11, W.count("_tg_rang("))
 check("the gatekeeper line count on the old cards is unchanged", W.count("tg_cells.gate_note(") == 5, W.count("tg_cells.gate_note("))
 m = re.search(r"^ROSTER_TS = (\d+)\b", W, re.M)
 check("the cut-over stamp is a real epoch on 16–17 Nov 2026 UTC", bool(m) and calendar.timegm((2026, 11, 16, 0, 0, 0)) < int(m.group(1)) < calendar.timegm((2026, 11, 18, 0, 0, 0)))
@@ -413,7 +415,7 @@ check("rule card: a card with no SL token is left alone (and a bell with no repl
 check("worker: every entry bell that takes the rule's stop also takes the ⏪ / ⏩ block, in _rule_card, after the swap",
       W.index("text = tg_roster.rule_card(text, sig, _rs_c, key, time.time())") < W.index("text = tg_roster.with_record(text, sig, key, time.time())")
       < W.index("def _tg_rang(key, sig):") and W.count("tg_roster.with_record(") == 1)
-check("worker: the rule's fetch is turned on, the six entry bells are swapped, the two reply sites follow", "stop_rule.LIVE = True" in W and W.count("_rule_card(") == 9
+check("worker: the rule's fetch is turned on, the six entry bells are swapped, the two reply sites follow", "stop_rule.LIVE = True" in W and W.count("_rule_card(") == 10 and 'tg_roster.stock_trigger_card(a, px, time.time()), _sig_t, "trig_strong"))' in W
       and '_rule_card(tg_roster.revival_dip_card(w, px, float(now)), sig, "revival_dip")' in W      # the stock revival dip bell, 2026-11-29
       and "def _rule_card(text, sig, key=None):" in W and W.count("tg_roster.rule_reply(") == 2 and "_wick_line" not in W
       and '_rule_card(_msg9, _pmx, "elite_star" if _star9 else "elite_agrade")' in W and "_rule_card(_rc_ec[1], dict(_w9, entry=_cl9), _rc_ec[0])" in W

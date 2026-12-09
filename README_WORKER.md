@@ -986,3 +986,48 @@ stocks only but make sure you have this seperately for both longs and shorts" ·
   after, 43% / −0.12R (175) before: not built. The live bell differs from the replay: the worker looks once a cycle
   (about ten minutes) at the live price, so a wick between two looks is not seen.
 - Guard: `.revival_dip_test.py` (39). Roster guard updated (TP1 ping set, defaults, call-site counts).
+
+## 🟢 THE GREEN LIST · ONLY THE LISTED WINDOWS RING (2026-12-09) — `tg_roster.GREEN` / `green_ok` / `green_line`, `agent_worker._green`
+
+User 2026-12-09, after the tables of every stream by PKT window since the stop change: "We will only go with the ones
+now that are in green light, and we update the information to every signal buzz as well … We have to set the
+benchmark of being green 75% and above … remove what we have right now as signal stream buzz we only have the green
+trading ones … Do these changes for my telegram notifications right now and deploy it as well … keep the information
+buzz a little more precise there are too many green red yellow, so keep it very understandable information".
+
+- **The list (`tg_roster.GREEN`), exactly as he gave it.** Stocks, longs: conviction revival 01–05 / 05–09 / 13–17 ·
+  strong trigger 01–05 / 05–09 / 13–17 · star 21–01 / 09–13 · confirmed entry 09–13 / 13–17 / 21–01. Stocks, shorts:
+  conviction revival 01–05 / 13–17 / 21–01 · strong trigger 09–13 · confirmed entry 09–13 / 21–01. Coins: second leg
+  × PRIME every hour, both sides. Coins, longs: conviction revival 13–17 / 21–01 · gated star 21–01 · PRIME × strong
+  trigger 21–01 / 01–05. Coins, shorts: PRIME × strong trigger 01–05 / 05–09 / 09–13 / 21–01 · conviction revival
+  09–13 / 21–01 · confirmed entry 21–01 · gated star 09–13. The window is the PKT window of the bell.
+- **The gate.** `agent_worker._green(key, symbol, side)` is asked last at every entry bell's send site (12 sites),
+  after the bell's own switch. While `TG_GREEN_ONLY` is on, a bell that is not on the list for its class, side and
+  window is silent on the phone; its record, desk tier, board, gate stamp and demo feed go on. Off the phone as a
+  result, switches untouched: APEX V2 shorts and longs, star × take-now, coin confirmed entry longs, the coin star's
+  13–17 ungated ring, every window not listed. A star the list keeps off opens no thread, so no replies.
+- **The dip bell** ("Dip entry bells for both long and short as per the green signals only") has no fixed windows:
+  it rings when its own cell (stock, that side, the window of the dip) is at or over 75% with an average R above
+  zero, read live. On 9 Dec that is longs 09–13 / 13–17 / 17–21 (one trade each) and no short window. Its card says
+  the revival "fired at", since the revival itself may have been silent.
+- **💥 Strong trigger on stocks: a new bell** (`TG_TRIG_STRONG_STOCK`, `tg_roster.stock_trigger_card`). It had none
+  (the 💥 TRIGGER bell was muted on 17 Sep). It rings when the desk opens the `tok:trig_strong` seat, so the bell and
+  the record are the same trades; it takes the stop rule's stop and the TP1 HIT ping like every other bell.
+- **The record on a bell is one block** (`green_line`, through `with_record` while `INFO_SIMPLE` is on):
+  `📊 stock longs · 05–09 PKT · on your list` / `83% won · +0.39R · 54 trades since 17 Nov · ✅ meets your 75% bar`.
+  The cell is the bell's own closed desk seats of that class and side since the stop rule in the window the bell rang
+  in, read live, so it moves by itself; ⚠️ when it is under 75% or the average trade lost. `simplify` takes the
+  before / after lines, the window lists, the replay lines, the clock stamps, the gatekeeper line and the pair-record
+  line off the card and the 🟢 / 🟡 out of the header's market tag. The TP1 HIT ping prints the same block; a stock
+  star's thread replies print one plain line. The conviction revival's cell leaves the star revivals out
+  (`_conv_rows`), as his tables did; the demo's light still reads the whole tier (`demo_light`, untouched).
+- **Switches.** `TG_GREEN_ONLY` (first row of the Bells page, ON / OFF) and `TG_TRIG_STRONG_STOCK`. With the list on,
+  a bell that is not on it stays silent even when its switch is on. Revert: `TG_GREEN_ONLY = False` (every fire of
+  the bells that are on) and `tg_roster.INFO_SIMPLE = False` (the cards as on 8 Dec).
+- **Told to him.** The list is picked from 22 days of a mostly falling market and many cells hold under ten trades.
+  Walked forward on every stream, a trade that fired while its cell was already green with 10+ trades ran
+  64% / −0.04R (476) against 66% / +0.05R (2,055) for every fire. Two cells he listed were under his own 75% bar on
+  the day: stock strong trigger longs 13–17 73% / +0.04R (22), stock confirmed entry longs 21–01 71% / +0.24R (14).
+  The weekly change of the list is not automatic: nothing moves a window on or off without his word.
+- Guard: `.tg_green_test.py` (71). `.tg_roster_test.py`, `.revival_dip_test.py` pin `INFO_SIMPLE` / `TG_GREEN_ONLY`
+  off to keep guarding the earlier mechanism; `.tg_switches_test.py` counts one bell without a switch.

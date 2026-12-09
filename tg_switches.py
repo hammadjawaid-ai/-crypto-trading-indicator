@@ -24,6 +24,12 @@ FILE = ".tg_switches.json"
 # seperatly"): the list is ordered stocks, then coins, then what is off the roster. 🏦 = rings on tokenized stocks
 # only, 🪙 = on coins only. A flip made before this roster is dropped (ROSTER_TAG below), so the page starts from it.
 REGISTRY = [
+    # 🟢 2026-12-09 (user: "We will only go with the ones now that are in green light … remove what we have right now
+    # as signal stream buzz we only have the green trading ones"): the master switch of the green list. While it is
+    # on, a bell below rings only in the windows he listed for its class and side (tg_roster.GREEN), whatever its
+    # own switch says; a bell that is not on the list stays silent even when its switch is on.
+    ("TG_GREEN_ONLY", "🟢 GREEN LIST ONLY · every entry bell", None,
+     "on since 9 Dec on his word: a bell rings only in the windows on his list for its class and side; a bell that is not on the list stays silent even with its switch on. Off = every fire of the bells that are on, as before 9 Dec"),
     ("TG_CONFIRM_STOCK", "🏦 💎✅ ELITE CONFIRMED ENTRY · stocks", "elite_confirm", "🎮 demo stream · a stock card with stock numbers only"),
     ("TG_STAR_STOCK", "🏦 ⭐ ELITE STAR, every fire · stocks", "elite_star", "🎮 demo stream · no gate on stocks; the 1H verdict and GO fast / late reply in its thread"),
     ("TG_CONV_REVIVAL", "🏦 💎⚡ CONVICTION REVIVAL · stocks", "go_revived", "🎮 demo stream (GO revived) · entered at the GO"),
@@ -57,11 +63,14 @@ REGISTRY = [
     ("TG_ARRIVAL_T1", "⚡🔥 ARRIVAL T1", None, ""),
     ("TG_NEAR90", "🎯 90% of the way to TP1 ping", None, "a progress ping, not an entry"),
     ("TG_FREEZE", "❄️ FREEZE reply", None, "a thread reply, not an entry"),
-    (None, "🎮 💥 STRONG TRIGGER", "trig_strong", "demo stream; it has no bell"),
+    # 💥 2026-12-09: the strong trigger has a bell on stocks (it is on the green list); coins have none.
+    # Before: (None, "🎮 💥 STRONG TRIGGER", "trig_strong", "demo stream; it has no bell") and FIXED["trig_strong"] = False
+    ("TG_TRIG_STRONG_STOCK", "🏦 💥 STRONG TRIGGER · stocks", "trig_strong",
+     "🎮 demo stream · a bell since 9 Dec on his word, stocks only, in the green-list windows · coins have no bell"),
 ]
 FLAGS = [r[0] for r in REGISTRY if r[0]]
 # bells with no switch: what the code does with them today (True rings, False silent on the phone)
-FIXED = {"elite_star:gated": True, "trig_strong": False}
+FIXED = {"elite_star:gated": True}
 ROSTER_TAG = "2026-11-17"      # a switches file written under another roster is ignored: the page starts from this one
 
 

@@ -26,6 +26,9 @@ import tg_switches as ts       # noqa: E402
 import worker_store as ws      # noqa: E402
 import agent_worker as aw      # noqa: E402
 
+aw.TG_GREEN_ONLY = False      # 🟢 2026-12-09: the green list is guarded in .tg_green_test.py; this guard pins the dip bell's own mechanism
+tr.INFO_SIMPLE = False        # and the card and ping text as they printed before the one-block record
+
 PASS, FAIL = 0, []
 
 
@@ -100,7 +103,7 @@ check("the entry is the live price, the stop and TP1 are the revival's", recs ==
 check("the desk opens its own tier at the live price", len(seats) == 1 and seats[0][0] == "revival_dip" and seats[0][2] == 97.6 and seats[0][1]["symbol"] == STK)
 check("the bell is logged as rung, under its own key", rang == [("revival_dip", STK, "LONG")] and "[rule card key=revival_dip]" in sent[0])
 check("the card: header, what happened, the plan from the new entry", "💎⚡🔻 *REVIVAL DIP · STOCK — " in sent[0] and " LONG · " in sent[0]
-      and "the conviction revival rang at `100` (22:00 PKT) · price is now 2.4% under it: a cheaper entry for the long, same stop and TP1" in sent[0]
+      and "the conviction revival fired at `100` (22:00 PKT) · price is now 2.4% under it: a cheaper entry for the long, same stop and TP1" in sent[0]
       and "entry `97.6` · SL `92` · TP1 `104` (+1.1R)" in sent[0], sent[0])
 check("the card: this side's live record (none yet) and this side's replay, marked as replay", "📊 this bell, stock longs, live: ⚪ no closed trade yet" in sent[0]
       and "🧪 replay on candles, before this bell existed: 80% / +0.48R (5, thin) since the stop change · 48% / −0.09R (23) before it" in sent[0])

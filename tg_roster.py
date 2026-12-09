@@ -39,18 +39,20 @@ LABEL = {"elite_star": "⭐ ELITE STAR", "elite_agrade": "💎🏆 A-GRADE", "el
          "leg2_prime": "🔥🥇 SECOND LEG × PRIME", "prime_trig": "💥🥇 PRIME × STRONG TRIGGER",
          "star_takenow": "⭐✅🔥 STAR × TAKE NOW HOT", "confirm_star": "💎✅⭐ CONFIRMED after a GATED STAR",
          "apex_v2_short": "🏆🔻 APEX V2 SHORT", "apex_v2_long": "🏆🔺 APEX V2 LONG", "conv_revival": "💎⚡ CONVICTION REVIVAL",
-         "kr_premium": "⚡🔮 KR-STRONG PREMIUM", "revival_dip": "💎⚡🔻 REVIVAL DIP"}
+         "kr_premium": "⚡🔮 KR-STRONG PREMIUM", "revival_dip": "💎⚡🔻 REVIVAL DIP",
+         "trig_strong": "💥 STRONG TRIGGER"}       # a stock bell since 2026-12-09 (the green list)
 # 🏦 TP1 HIT ping: only for bells that rang, and for every bell on the roster (user 2026-11-17, after the first
 # build left three out: "add tp1 ones to the ones that rings so add it"). The log holds rung bells only, so a muted
 # bell can never ping. Remove a key to silence its ping.
 TP1_PING = frozenset({"elite_star", "elite_agrade", "elite_confirm", "leg2_prime", "prime_trig", "confirm_star",
-                      "kr_premium", "apex_v2_short", "apex_v2_long", "conv_revival", "star_takenow", "revival_dip"})
+                      "kr_premium", "apex_v2_short", "apex_v2_long", "conv_revival", "star_takenow", "revival_dip",
+                      "trig_strong"})
 # the desk tier whose stock seats a bell's stock line reads
 STOCK_TIER = {"elite_star": "elite_star", "elite_confirm": "elite_confirm", "conv_revival": "go_revived",
-              "star_go": "star_go_chase", "revival_dip": "revival_dip"}
+              "star_go": "star_go_chase", "revival_dip": "revival_dip", "trig_strong": "trig_strong"}
 STOCK_LABEL = {"elite_star": "⭐ stars, every fire", "elite_confirm": "💎✅ confirmed entries",
                "go_revived": "💎⚡ revivals entered at the GO", "star_go_chase": "⭐⚡ fast star GOs entered at the GO",
-               "revival_dip": "💎⚡🔻 revival dip entries"}
+               "revival_dip": "💎⚡🔻 revival dip entries", "trig_strong": "💥 strong triggers"}
 STOCK_TTL = 1800.0
 _STOCK_CACHE: dict = {}
 # the two crypto marks' records and the new cards' all-hours lines (16 Nov ledger, desk booking, in-sample)
@@ -300,12 +302,265 @@ def before_after(key, symbol, side, now: float | None = None, window_ts: float |
 def with_record(text: str, sig: dict, key, now: float | None = None) -> str:
     """The card with the before / after block at its foot (once). The card comes back unchanged on any miss."""
     try:
+        if INFO_SIMPLE:
+            # 🟢 2026-12-09 (user: "keep the information buzz a little more precise there are too many green red
+            # yellow"): the record lines come off and the one block of the bell's own cell goes on
+            if not key:
+                return text
+            gl = green_line(key, sig.get("symbol"), sig.get("side"), now)
+            base = simplify(text)
+            return (base + "\n" + gl) if gl else base
         if not key or "⏪ before the stop change" in str(text):
             return text
         ba = before_after(key, sig.get("symbol"), sig.get("side"), now)
         return (text + "\n" + ba) if ba else text
     except Exception:
         return text
+
+
+# ───────── 🟢 THE GREEN LIST (user 2026-12-09) ─────────
+# His words, after the tables of every stream by PKT window since the stop change: "We will only go with the ones now
+# that are in green light, and we update the information to every signal buzz as well … We have to set the benchmark
+# of being green 75% and above … remove what we have right now as signal stream buzz we only have the green trading
+# ones" and then the list below, by class, side and window. "Dip entry bells for both long and short as per the
+# green signals only." "For Coins: 1. We should have second leg x prime stream overall." "keep the information buzz
+# a little more precise there are too many green red yellow, so keep it very understandable information."
+#   · GREEN: the list exactly as he gave it. An entry bell rings only when its class, side and the PKT window of the
+#     bell are on it. Every other entry bell is silent on the phone and keeps recording (desk tier, boards, demo).
+#   · the dip bell has no fixed windows ("as per the green signals only"): it rings when its own cell (stock, that
+#     side, the window of the dip) is at or over GREEN_BAR with an average R above zero, read live from the desk.
+#   · the record on a bell is one short block (green_line): the cell the bell rang on, read live, with one mark
+#     against his 75% bar. The before / after lines, the window lists, the replay lines, the clock stamps and the
+#     gatekeeper line are taken off the card (simplify); nothing is deleted from the code. INFO_SIMPLE = False
+#     prints the cards as they were on 8 Dec.
+# Told to him with the list: picked from 22 days of a mostly falling market, many cells hold under ten trades, and
+# walked forward a cell that was green with 10+ trades ran 64% / −0.04R (476) against 66% / +0.05R (2,055) for every
+# fire. Two cells he listed were under his own bar on the day: stock strong trigger longs 13–17 PKT 73% / +0.04R (22)
+# and stock confirmed entry longs 21–01 PKT 71% / +0.24R (14). Off entirely: agent_worker.TG_GREEN_ONLY = False.
+GREEN_BAR = 75.0
+INFO_SIMPLE = True
+ALL_DAY = frozenset(WINDOWS)
+GREEN: dict = {
+    ("stock", "LONG"): {"conv_revival": frozenset({"01–05", "05–09", "13–17"}),
+                        "trig_strong": frozenset({"01–05", "05–09", "13–17"}),
+                        "elite_star": frozenset({"21–01", "09–13"}),
+                        "elite_confirm": frozenset({"09–13", "13–17", "21–01"})},
+    ("stock", "SHORT"): {"conv_revival": frozenset({"01–05", "13–17", "21–01"}),
+                         "trig_strong": frozenset({"09–13"}),
+                         "elite_confirm": frozenset({"09–13", "21–01"})},
+    ("coin", "LONG"): {"leg2_prime": ALL_DAY,
+                       "conv_revival": frozenset({"13–17", "21–01"}),
+                       "elite_star": frozenset({"21–01"}),                    # the gated star
+                       "prime_trig": frozenset({"21–01", "01–05"})},
+    ("coin", "SHORT"): {"leg2_prime": ALL_DAY,
+                        "prime_trig": frozenset({"01–05", "05–09", "09–13", "21–01"}),
+                        "conv_revival": frozenset({"09–13", "21–01"}),
+                        "elite_confirm": frozenset({"21–01"}),
+                        "elite_star": frozenset({"09–13"})},                  # the gated star
+}
+GREEN_LIVE = frozenset({"revival_dip"})      # stocks: no fixed windows, its own live cell decides
+_CONV_CACHE: dict = {}
+
+
+def _conv_rows(stock: bool, now: float):
+    """[(side, opened_at, pnl_r)] of the CONVICTION revivals entered at the GO (desk tier go_revived) for this class:
+    the tier also holds the star revivals, which never ring this bell (they reply in the star's thread), so a seat
+    whose nearest go_revived record within 25 minutes is a star's is left out. These are the rows his tables were
+    built from. Cached STOCK_TTL; the whole tier on any error."""
+    c = _CONV_CACHE.get(bool(stock))
+    if c is not None and now - c[0] < STOCK_TTL:
+        return c[1]
+    rows = c[1] if c is not None else None
+    try:
+        import bisect
+        import worker_store as _ws
+        con = _ws._open()
+        try:
+            got = [(str(sym), str(s or "").upper(), float(o or 0.0), float(r)) for sym, s, o, r in con.execute(
+                "SELECT symbol, side, opened_at, pnl_r FROM shadow_trades WHERE status='CLOSED' AND pnl_r IS NOT NULL AND tier=?",
+                (("tok:" if stock else "") + "go_revived",))]
+            stamps: dict = {}
+            for ts, sym, sd, ex in con.execute(
+                    "SELECT ts, symbol, side, extra FROM signals WHERE stream='go_revived' ORDER BY ts"):
+                try:
+                    star = bool((json.loads(ex or "{}") or {}).get("star"))
+                except Exception:
+                    star = False
+                stamps.setdefault((str(sym), str(sd or "").upper()), []).append((float(ts), star))
+        finally:
+            con.close()
+        keep = []
+        for sym, s, o, r in got:
+            L = stamps.get((sym, s), [])
+            i = bisect.bisect_left(L, (o,))
+            near = [x for x in L[max(0, i - 2):i + 2] if abs(x[0] - o) <= 1500]
+            if near and min(near, key=lambda x: abs(x[0] - o))[1]:
+                continue
+            keep.append((s, o, r))
+        rows = keep
+    except Exception:
+        if rows is None:
+            rows = _bell_rows("conv_revival", stock, now)
+    _CONV_CACHE[bool(stock)] = (now, rows)
+    return rows
+
+
+def _green_rows(key, stock: bool, now: float):
+    """[(side, opened_at, pnl_r)]: the bell's own closed desk seats for this class, opened since the stop rule.
+    None when the bell has no desk record of its own."""
+    k = str(key or "")
+    if k == "revival_dip":
+        rows = _stock_rows("revival_dip", now) if stock else []
+    elif k == "conv_revival":
+        rows = _conv_rows(stock, now)
+    else:
+        rows = _bell_rows(k, stock, now)
+    if rows is None:
+        return None
+    return [(s, o, r) for s, o, r in rows if o >= RULE_SINCE_TS]
+
+
+def green_windows(key, symbol, side):
+    """The PKT windows this bell rings in for this class and side (a frozenset, empty when it is not on the list)."""
+    return GREEN.get(("stock" if is_stock(symbol) else "coin", str(side or "").upper()), {}).get(str(key or ""), frozenset())
+
+
+def green_cell(key, symbol, side, ts: float, now: float | None = None):
+    """(win %, average R, trades) or None: this bell's closed desk seats of this class and side since the stop rule,
+    in the PKT window of `ts`; every hour for a bell that is on the list for the whole day."""
+    now = time.time() if now is None else float(now)
+    rows = _green_rows(key, is_stock(symbol), now)
+    if not rows:
+        return None
+    sd = str(side or "").upper()
+    if green_windows(key, symbol, side) == ALL_DAY:
+        return _cell(r for s, _, r in rows if s == sd)
+    win = tg_cells.window_of(float(ts))
+    return _cell(r for s, o, r in rows if s == sd and tg_cells.window_of(o) == win)
+
+
+def _over_bar(c) -> bool:
+    return bool(c) and c[0] >= GREEN_BAR and c[1] > 0
+
+
+def green_ok(key, symbol, side, now: float | None = None):
+    """-> (rings, why). The green list's word on one entry bell, at the moment it would ring: its class, side and
+    the PKT window of `now` must be on GREEN. The dip bell (GREEN_LIVE) rings when its own live cell is at or over
+    the bar. Raises on nothing the caller should catch as a ring: an error in the live read comes back False."""
+    now = time.time() if now is None else float(now)
+    k, sd = str(key or ""), str(side or "").upper()
+    stock = is_stock(symbol)
+    who = f"{'stock' if stock else 'coin'} {sd.lower()}s"
+    win = tg_cells.window_of(now)
+    if k in GREEN_LIVE:
+        if not stock:
+            return False, f"{k} rings on stocks only"
+        try:
+            c = green_cell(k, symbol, sd, now, now)
+        except Exception as exc:
+            return False, f"the live cell could not be read ({str(exc)[:40]})"
+        if _over_bar(c):
+            return True, f"{who} {win} PKT {c[0]:.0f}% / {c[1]:+.2f}R ({c[2]}): at or over {GREEN_BAR:.0f}%"
+        return False, (f"{who} {win} PKT {c[0]:.0f}% / {c[1]:+.2f}R ({c[2]}): under {GREEN_BAR:.0f}%" if c
+                       else f"{who} {win} PKT has no closed trade yet")
+    wins = green_windows(k, symbol, sd)
+    if not wins:
+        return False, f"{k} is not on the green list for {who}"
+    if win not in wins:
+        return False, f"{k} {who}: {win} PKT is not on the green list"
+    return True, f"{k} {who} {win} PKT is on the green list"
+
+
+def green_line(key, symbol, side, now: float | None = None, window_ts: float | None = None) -> str:
+    """The record on a bell, two short lines, read live from the desk:
+        📊 stock longs · 05–09 PKT · on your list
+        83% won · +0.39R · 54 trades since 17 Nov · ✅ meets your 75% bar
+    The cell is the bell's own closed desk seats of this class and side since the stop rule in the PKT window the
+    bell rang in (`window_ts`, a TP1 ping; else `now`); every hour for a bell listed for the whole day. One mark:
+    ✅ at or over GREEN_BAR with an average R above zero, ⚠️ otherwise. '' when the bell has no record of its own."""
+    try:
+        now = time.time() if now is None else float(now)
+        k, sd = str(key or ""), str(side or "").upper()
+        stock = is_stock(symbol)
+        if _green_rows(k, stock, now) is None or sd not in ("LONG", "SHORT"):
+            return ""
+        ts = now if window_ts is None else float(window_ts)
+        win = tg_cells.window_of(ts)
+        wins = green_windows(k, symbol, sd)
+        where = "every hour" if wins == ALL_DAY else f"{win} PKT"
+        listed = bool(wins) and (wins == ALL_DAY or win in wins)
+        head = (f"📊 {'stock' if stock else 'coin'} {sd.lower()}s · {where}"
+                + (" · on your list" if listed else f" · rings only at {GREEN_BAR:.0f}%+" if k in GREEN_LIVE else ""))
+        c = green_cell(k, symbol, sd, ts, now)
+        if not c:
+            return head + f"\nno closed trade here since {RULE_SINCE_LABEL}"
+        w, r, n = c
+        mark = (f"✅ meets your {GREEN_BAR:.0f}% bar" if _over_bar(c)
+                else f"⚠️ {GREEN_BAR:.0f}%+ won but the average trade lost" if w >= GREEN_BAR
+                else f"⚠️ under your {GREEN_BAR:.0f}% bar")
+        return (head + f"\n{w:.0f}% won · {r:+.2f}R · {n} trade{'' if n == 1 else 's'} since {RULE_SINCE_LABEL}"
+                + (" (few)" if n < tg_cells.THIN_N else "") + f" · {mark}")
+    except Exception:
+        return ""
+
+
+# what comes off an entry card when INFO_SIMPLE is on: every record line with lights, replaced by green_line
+_SIMPLE_DROP = ("⏪ before the stop change", "⏩ after the stop change", "🧪 ", "🏦 ", "🕐 ", "🚦 ", "📊 ", "pair ")
+_SIMPLE_SWAP = ((" · 🟢 WITH THE MARKET", " · with the market"), (" · 🟡 BTC ABOVE ITS 50-DAY", " · BTC above its 50-day"))
+
+
+def simplify(text: str) -> str:
+    """An entry card without its record lines (the header, the plan, what fired, the session and the reads stay)."""
+    lines = str(text).split("\n")
+    out = lines[:1]
+    for ln in lines[1:]:
+        t = ln.lstrip()
+        if t.startswith(_SIMPLE_DROP):
+            continue
+        # the second line of a block green_line already put on this card (so the block is never stacked)
+        if t.startswith("no closed trade here since") or (t[:1].isdigit() and "% won · " in t[:12]):
+            continue
+        out.append(ln)
+    for a, b in _SIMPLE_SWAP:
+        out[0] = out[0].replace(a, b)
+    return "\n".join(out)
+
+
+def reply_line(tier: str, side, ts: float, now: float | None = None) -> str:
+    """The record line of a reply in a stock star's thread: the stock line as it was, or with INFO_SIMPLE one line,
+    '📊 stock longs · 09–13 PKT: 78% won · +0.37R · 9 trades since 17 Nov', the tok:<tier> seats of that side
+    opened since the stop rule in the window of `ts`."""
+    if not INFO_SIMPLE:
+        return stock_line(tier, side, ts)
+    try:
+        now = time.time() if now is None else float(now)
+        sd = str(side or "").upper()
+        win = tg_cells.window_of(float(ts))
+        c = _cell(r for s, o, r in _stock_rows(str(tier), now)
+                  if s == sd and o >= RULE_SINCE_TS and tg_cells.window_of(o) == win)
+        head = f"📊 stock {sd.lower()}s · {win} PKT: "
+        if not c:
+            return head + f"no closed trade here since {RULE_SINCE_LABEL}"
+        return (head + f"{c[0]:.0f}% won · {c[1]:+.2f}R · {c[2]} trade{'' if c[2] == 1 else 's'} since {RULE_SINCE_LABEL}"
+                + (" (few)" if c[2] < tg_cells.THIN_N else ""))
+    except Exception:
+        return ""
+
+
+def stock_trigger_card(a: dict, px: float, now: float) -> str:
+    """💥 STRONG TRIGGER on a tokenized stock (a bell since 2026-12-09, in the green-list windows): the armed level
+    broke, entered at the break. a = the armed level's dict (symbol, base, side, stop, tp1, tp2, trigger, conf)."""
+    side = str(a.get("side") or "").upper()
+    lvl = ""
+    try:
+        if a.get("trigger"):
+            lvl = f"broke its armed level `{float(a['trigger']):g}`: entered at the break"
+    except (TypeError, ValueError):
+        lvl = ""
+    return _join([f"💥 *STRONG TRIGGER · STOCK — {_base(a)} {side} · TAKE · {_hm(now)} PKT*",
+                  _plan(px, a["stop"], a["tp1"], a.get("tp2"))
+                  + (f" · conf {a['conf']}" if a.get("conf") is not None else ""),
+                  lvl or "broke its armed level: entered at the break", us_session(now)])
 
 
 # ───────── 🏦 the conviction revival DIP bell (stocks only, longs and shorts apart) ─────────
@@ -348,7 +603,8 @@ def revival_dip_card(w: dict, px, now: float) -> str:
     buzz, e = float(w["buzz"]), float(px)
     off = abs(e - buzz) / buzz * 100.0
     return _join([f"{'💎⚡🔻' if lng else '💎⚡🔺'} *REVIVAL DIP · STOCK — {_base(w)} {side} · {_hm(now)} PKT*",
-                  f"the conviction revival rang at `{buzz:g}` ({_hm(w.get('armed_at') or now)} PKT) · price is now {off:.1f}% "
+                  # "fired at", not "rang at", since 2026-12-09: under the green list the revival itself may have been silent
+                  f"the conviction revival fired at `{buzz:g}` ({_hm(w.get('armed_at') or now)} PKT) · price is now {off:.1f}% "
                   f"{'under' if lng else 'over'} it: a {'cheaper' if lng else 'higher'} entry for the {'long' if lng else 'short'}, "
                   f"same stop and TP1",
                   _plan(e, w["stop"], w["tp1"], w.get("tp2")),
@@ -509,7 +765,7 @@ def stock_go_card(ew: dict, prg: float, age_s: float, px: float, now: float) -> 
     rev = ew.get("oneh") == "DEAD"
     side = str(ew.get("side") or "").upper()
     # a fast GO has its own stock record (entered at the GO); a late one has none yet, so it shows the star's
-    rec = stock_line("elite_star" if late else "star_go_chase", side, now)
+    rec = reply_line("elite_star" if late else "star_go_chase", side, now, now)
     return _join([f"⭐⚡ *{_base(ew)} {side} · GO {'LATE' if late else 'FAST'}{' · REVIVED' if rev else ''} · STOCK · "
                   f"{_hm(now)} PKT*", _fire_plan(ew, prg, px),
                   f"{float(age_s) / 60:.0f} min after the fire" + (" · graded DEAD at the hour, then ignited" if rev else ""),
@@ -522,7 +778,7 @@ def stock_verdict(ew: dict, prg: float, now: float) -> str:
     live = ew.get("oneh") == "LIVE"
     return _join([f"⏱ *{_base(ew)} {side} · 1H {'LIVE' if live else 'DEAD'} · STOCK · {_hm(now)} PKT*",
                   f"{float(prg) * 100:+.0f}% of the path to TP1 at the hour · the plan's SL / TP stay",
-                  stock_line("elite_star", side, float(ew.get("fired_at") or now)), us_session(now)])
+                  reply_line("elite_star", side, float(ew.get("fired_at") or now), now), us_session(now)])
 
 
 def stock_revival_card(ew: dict, prg: float, age_s: float, px: float, now: float) -> str:
@@ -723,6 +979,9 @@ def ping_stamp(key, symbol, side, ts: float) -> str:
     after the closed trades and update the win rates as per the streams by themselves" · "Yes, add them"). The
     window cell on the ⏩ line is the window the bell rang in (`ts`); the records are as of now."""
     try:
+        if INFO_SIMPLE:      # 🟢 2026-12-09: the same one block as the bell, as of now, for the window the bell rang in
+            gl = green_line(key, symbol, side, time.time(), window_ts=ts)
+            return ("\n" + gl) if gl else ""
         if is_stock(symbol):
             ln = stock_line(STOCK_TIER.get(str(key), str(key)), side, ts)
             out = ("\n" + ln) if ln else ""

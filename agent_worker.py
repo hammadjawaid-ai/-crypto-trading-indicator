@@ -1502,7 +1502,8 @@ def _trigger_watch() -> None:
                         if (_atier == 1 and TG_ARRIVAL_T1 and store.should_alert(
                                 f"arrival:{a['symbol']}:LONG",
                                 int(1.5 * 3600))
-                                and not _bstock_quiet(a["symbol"])):
+                                and not _bstock_quiet(a["symbol"])
+                                and _green("arrival_t1", a["symbol"], "LONG")):   # 🟢 2026-12-09
                             tg.send(_fmt_arrival(
                                 a, px, _atier,
                                 now=(time.time() if TG_RULES else None))
@@ -1726,8 +1727,23 @@ def _trigger_watch() -> None:
                                          or px})
                         except Exception:
                             pass
-                        shadow_trader.open_from_signal(
+                        _seat_t = shadow_trader.open_from_signal(
                             "trig_strong", _sig_t, px)
+                        # 💥 2026-12-09 the green list: the strong trigger on a tokenized stock rings in its
+                        # listed windows (longs 01–05 / 05–09 / 13–17 PKT, shorts 09–13), and only when the desk
+                        # opened the seat, so the bell and the tok:trig_strong record are the same trades.
+                        try:
+                            if (_seat_t and TG_TRIG_STRONG_STOCK and tg_roster.is_stock(a["symbol"])
+                                    and not _bstock_quiet(a["symbol"])
+                                    and _green("trig_strong", a["symbol"], a["side"])):
+                                _ok_t, _m_t = tg.send(_rule_card(
+                                    tg_roster.stock_trigger_card(a, px, time.time()), _sig_t, "trig_strong"))
+                                if _ok_t:
+                                    _tg_rang("trig_strong", _sig_t)
+                                print(f"  [roster] trig_strong {a['symbol']} {a['side']} "
+                                      f"sent={_ok_t} {_m_t}", flush=True)
+                        except Exception as _tsb_exc:
+                            print("[trigger] stock strong trigger bell error:", _tsb_exc, flush=True)
                         _h2 = _KR_CACHE.get(a["symbol"])
                         _s2 = (_h2["s"] if _h2 and
                                time.time() - _h2["t"] <= KR_TTL
@@ -2541,6 +2557,19 @@ TG_APEX_V2_LONG = True       # 🏆🔺 APEX V2 LONG: every APEX V2 long fire on
 TG_REVIVAL_DIP_LONG = True   # 💎⚡🔻 REVIVAL DIP, a stock LONG that fell a quarter of the way to its stop (2026-11-29; see REV_DIP_ON).
 TG_REVIVAL_DIP_SHORT = True  # 💎⚡🔺 REVIVAL DIP, a stock SHORT that rose a quarter of the way to its stop (its own switch).
 TG_KR_PREMIUM = False      # ⚡🔮 KR-STRONG PREMIUM bell MUTED 2026-11-17 (user: "Mute KR STRONG"); it rang from 2026-10-19. Records and the kr_premium_bell stamp go on. True = ring again.
+# 🟢 2026-12-09 THE GREEN LIST (user: "We will only go with the ones now that are in green light … remove what we
+# have right now as signal stream buzz we only have the green trading ones", then the list by class, side and PKT
+# window: tg_roster.GREEN). While TG_GREEN_ONLY is on, an entry bell rings only when its own switch is on AND its
+# class, side and the PKT window of the bell are on the list (_green below). The second leg × PRIME rings every hour
+# on coins; the stock dip bell rings when its own live cell is at or over 75%. Off the phone as a result, their
+# switches untouched and their records going on: 🏆 APEX V2 shorts and longs, ⭐✅🔥 star × take-now, the coin
+# confirmed entry longs, the coin star 13–17 PKT ungated ring, and every window he did not list. The stop rule, the
+# TP1 HIT ping (it follows the bells that rang) and the demo are untouched. Revert: TG_GREEN_ONLY = False.
+TG_GREEN_ONLY = True
+# 💥 the strong trigger on a tokenized stock: a bell of its own since 2026-12-09 (it is on his list: longs 01–05,
+# 05–09, 13–17 PKT · shorts 09–13). It had none: the 💥 TRIGGER bell was muted on 17 Sep. It rings when the desk
+# opens the tok:trig_strong seat, so the bell and the record are the same trades. Coins: no bell.
+TG_TRIG_STRONG_STOCK = True
 STAR_LEG2_REC = "stars with one in the 6h before 69% / +0.37R (16, thin) vs 54% / +0.10R (556) without"
 STAR_CONFIRM_REC = "gated stars with one in the 6h before 65% / +0.43R (55) vs 57% / +0.07R (51) without"
 ROSTER_TS = 1794872916    # the roster cut-over (17 Nov 2026): 🏦 TP1 pings for bells rung before it bridge from the old streams for 48h
@@ -2627,6 +2656,21 @@ def _tg_rang(key, sig):
         print("  tg_bell record error:", _rang_exc, flush=True)
 
 
+def _green(key, symbol, side, now=None) -> bool:
+    """🟢 The green list's word on one entry bell (see TG_GREEN_ONLY): True when the bell may ring. Called last at a
+    send site, after the bell's own switch, so the log line names only bells the list itself kept off the phone.
+    An error reading the list keeps the bell silent: he asked for the listed windows only."""
+    if not TG_GREEN_ONLY:
+        return True
+    try:
+        ok, why = tg_roster.green_ok(key, symbol, side, now)
+    except Exception as _gr_exc:
+        ok, why = False, f"green list error: {_gr_exc}"
+    if not ok:
+        print(f"  [green] {key} {symbol} {side} not sent: {why}", flush=True)
+    return bool(ok)
+
+
 def _rev_dip_arm(sig, now) -> bool:
     """💎⚡🔻 Start the dip watch for one conviction revival (see REV_DIP_ON). sig = the go_revived record: the GO
     price in "entry", the plan's stop, TP1. Stocks only, never a star's revival. A newer revival on the same name
@@ -2681,7 +2725,11 @@ def _rev_dip_tick(live_fn, now) -> int:
             store.record_signal("revival_dip", sig)
             shadow_trader.open_from_signal("revival_dip", sig, px)
             bell = "muted (its switch is off)"
-            if (TG_REVIVAL_DIP_LONG if lng else TG_REVIVAL_DIP_SHORT) and not _bstock_quiet(w["symbol"]):
+            if not (TG_REVIVAL_DIP_LONG if lng else TG_REVIVAL_DIP_SHORT) or _bstock_quiet(w["symbol"]):
+                pass
+            elif not _green("revival_dip", w["symbol"], w["side"], float(now)):
+                bell = "muted (its own window is not green: the green list)"     # 🟢 2026-12-09
+            else:
                 ok, msg = tg.send(_rule_card(tg_roster.revival_dip_card(w, px, float(now)), sig, "revival_dip"))
                 bell = "sent" if ok else f"failed: {msg}"
                 if ok:
@@ -3146,7 +3194,8 @@ def cycle() -> None:
             # and its own bell key, with the same card (tg_roster.apex_v2_card reads the side from the signal).
             _v2key = "apex_v2_short" if _sd2 == "SHORT" else "apex_v2_long"
             if ((TG_APEX_V2_SHORT if _sd2 == "SHORT" else (TG_APEX_V2_LONG and _sd2 == "LONG"))
-                    and tg_roster.class_ok(_v2key, _sym2) and not _bstock_quiet(_sym2)):
+                    and tg_roster.class_ok(_v2key, _sym2) and not _bstock_quiet(_sym2)
+                    and _green(_v2key, _sym2, _sd2)):   # 🟢 2026-12-09: APEX V2 is not on the green list
                 try:
                     _oks2, _ms2, _ids2 = tg.send_thread(_rule_card(
                         tg_roster.apex_v2_card(_sig2, _px2, _grd2, _gok2, time.time())
@@ -3177,7 +3226,8 @@ def cycle() -> None:
                 except Exception as _g2_exc:
                     print("  apexv2 gated tier error:", _g2_exc, flush=True)
                 _gb2 = "off"
-                if TG_APEX_V2_GATED and not _srang2 and not _bstock_quiet(_sym2):   # never two bells for one fire
+                if (TG_APEX_V2_GATED and not _srang2 and not _bstock_quiet(_sym2)   # never two bells for one fire
+                        and _green("apex_v2_gated", _sym2, _sd2)):   # 🟢 2026-12-09
                     try:
                         _okg, _mg2, _idg2 = tg.send_thread(
                             _fmt_apex_v2_gated(_sig2, _px2, _grd2, time.time())
@@ -3658,6 +3708,13 @@ def cycle() -> None:
                             print(f"  [gate] ⭐ {_pmx.get('symbol')} "
                                   f"{_pmx.get('side')} muted: {_gate9[1]}",
                                   flush=True)
+                        elif not _green("elite_star" if _star9 else "elite_agrade",
+                                        _pmx.get("symbol"), _pmx.get("side")):
+                            # 🟢 2026-12-09 the green list: a star rings only in its listed windows (stocks: longs
+                            # 21–01 and 09–13 · coins, gated: longs 21–01, shorts 09–13). The 13–17 ungated coin
+                            # ring is not on the list. Record, desk seat, board and the gate stamp go on; no thread,
+                            # so no replies, exactly as for a star its gate muted.
+                            ok, _m9, _ids9 = False, "green list", None
                         else:
                             if _w1317:
                                 # 🕐 the ungated window rings with a caution
@@ -4580,7 +4637,9 @@ def cycle() -> None:
                         if _gs_ec:
                             _rc_ec = ("confirm_star", tg_roster.confirm_star_card(
                                 _w9, _cl9, _now, _gs_ec, _cf0))
-                    if _rc_ec and _rc_ec[1]:
+                    # 🟢 2026-12-09 the green list: stocks longs 09–13 / 13–17 / 21–01, shorts 09–13 / 21–01;
+                    # coins shorts 21–01 only (a coin long confirmed entry no longer rings)
+                    if _rc_ec and _rc_ec[1] and _green(_rc_ec[0], _w9["symbol"], _w9["side"], _now):
                         _ok_rc, _m_rc = tg.send(_rule_card(_rc_ec[1], dict(_w9, entry=_cl9), _rc_ec[0]))
                         if _ok_rc:
                             _tg_rang(_rc_ec[0], _sig9)
@@ -5168,7 +5227,8 @@ def cycle() -> None:
                          else f"⚠️ BTC {_kp_btc:+.2f}% today" if _kp_btc is not None else "🟡 BTC today ?"),
                         (f"✅ score {_kp_scf:g}" if (_kp_scf is not None and _kp_scf < 90)
                          else f"⚠️ score {_kp_scf:g}" if _kp_scf is not None else "🟡 score ?")])
-                    ok, _ = (tg.send if TG_KR_PREMIUM else _MUTE_R9)(   # 2026-11-07 concise card · switch 2026-11-17
+                    ok, _ = (tg.send if (TG_KR_PREMIUM and _green("kr_premium", _sp2.get("symbol"), "LONG"))   # 🟢 2026-12-09
+                             else _MUTE_R9)(   # 2026-11-07 concise card · switch 2026-11-17
                         f"⚡🔮 *KR-STRONG PREMIUM — {_sp2.get('base')} LONG · TAKE · "
                         f"{rung_stats.pkt_hm(time.time())} PKT*\n"
                         f"entry `{_kp_e:g}` · SL `{_kp_s:g}` · TP1 `{_kp_t:g}`{_kp_t2} · "
@@ -5325,7 +5385,8 @@ def cycle() -> None:
                                 "band-out" if (_bands_pp is not None
                                                and _band_pp not in _bands_pp) else
                                 "class-out" if not tg_roster.class_ok(_tier_pp, _sym_pp) else   # 📱 roster 2026-11-17
-                                "quiet" if _bstock_quiet(_sym_pp) else "due")
+                                "quiet" if _bstock_quiet(_sym_pp) else
+                                "green-out" if not _green(_tier_pp, _sym_pp, _sd_pp, _now_pp) else "due")   # 🟢 2026-12-09: of the pairs only the second leg × PRIME is on the list (coins, every hour)
                     if _bell_pp == "due":
                         ok, _m_pp = tg.send(_rule_card(
                             _fmt_pair_card(
@@ -5415,7 +5476,8 @@ def cycle() -> None:
                 # this buzzed as well"); the switch above silences it.
                 _bell_pt = "off"
                 if (TG_PRIME_TRIG and tg_roster.class_ok("prime_trig", _sym_pt)   # 📱 coins only (roster 2026-11-17)
-                        and not _bstock_quiet(_sym_pt)):
+                        and not _bstock_quiet(_sym_pt)
+                        and _green("prime_trig", _sym_pt, _sd_pt, _now_pt)):   # 🟢 2026-12-09: longs 21–01 / 01–05 · shorts 01–05 / 05–09 / 09–13 / 21–01
                     try:
                         ok, _m_pt = tg.send(_rule_card(_fmt_prime_trig(
                             _sig_pt, float(_px_pt or _sig_pt["entry"]), _now_pt)
@@ -7162,6 +7224,12 @@ def cycle() -> None:
                                         # tokenized stock, TG_CONV_REVIVAL_COIN for a coin. Before, from the
                                         # 17 Nov roster, the bell was stocks only (tg_roster.STOCK_ONLY).
                                         _bell9 = "off: conviction revival switched off for this class"
+                                    elif _ew.get("oneh") == "DEAD" and not _green(
+                                            "conv_revival", _ew.get("symbol"), _ew.get("side"), _ew_now):
+                                        # 🟢 2026-12-09 the green list: stocks longs 01–05 / 05–09 / 13–17, shorts
+                                        # 01–05 / 13–17 / 21–01 · coins longs 13–17 / 21–01, shorts 09–13 / 21–01.
+                                        # The desk seat, the record and the stock dip watch go on below.
+                                        _bell9 = "off: not on the green list (class, side, window)"
                                     elif _ew.get("oneh") == "DEAD" and not tg_roster.is_stock(_ew.get("symbol")):
                                         # 💎⚡ 2026-11-23 (user: "For Crypto Coins: … 2. Conviction Revival (GO)"):
                                         # EVERY coin revival rings, as on stocks, on its own coin card with the
@@ -7253,8 +7321,9 @@ def cycle() -> None:
                                         # 💎⚡ LIVE then GO, elite conviction
                                         # with no thread (fire bell muted):
                                         # its own message (user 2026-10-12).
-                                        if not TG_GO_LIVE:
-                                            _bell9 = "muted (TG_GO_LIVE off)"
+                                        if not TG_GO_LIVE or not _green(
+                                                "go_live", _ew.get("symbol"), _ew.get("side"), _ew_now):   # 🟢 2026-12-09
+                                            _bell9 = "muted (TG_GO_LIVE off, or not on the green list)"
                                         else:
                                             _cl9 = GO_LIVE_LINE + (
                                                 "" if _ew.get("appr")

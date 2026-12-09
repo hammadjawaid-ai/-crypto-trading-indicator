@@ -34,7 +34,7 @@ st = {r["flag"]: r for r in ts.status() if r["flag"]}
 if st["TG_STAR_PRIME"]["on"] is not False or not st["TG_STAR_PRIME"]["set_here"] or st["TG_PRIME_TRIG"]["on"] != d["TG_PRIME_TRIG"] or st["TG_PRIME_TRIG"]["set_here"]:
     fails.append("status = the flip when there is one, the code's own setting otherwise")
 nos = [r for r in ts.status() if r["flag"] is None]
-if len(nos) != 2 or any(r["on"] is not None for r in nos) or {r["tier"]: r["fixed"] for r in nos} != ts.FIXED:
+if len(nos) != 1 or any(r["on"] is not None for r in nos) or {r["tier"]: r["fixed"] for r in nos} != ts.FIXED:
     fails.append("a bell without a switch reports what the code does with it (rings or silent)")
 if not {"elite_confirm", "go_revived", "elite_star", "trig_strong"} <= {r["tier"] for r in ts.status()}:
     fails.append("the four demo streams are on the list")
