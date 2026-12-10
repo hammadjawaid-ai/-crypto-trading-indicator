@@ -26,6 +26,15 @@ import tg_roster as tr         # noqa: E402
 import worker_store as ws      # noqa: E402
 
 da.STATE_FILE = os.path.join(TMP, "demo.json")
+# 🎮 GEN 25 (2026-12-10) made the Telegram list the demo's gate, widened the rosters to every listed bell and switched
+# the light rule off; .demo_gen25_test.py guards that. This guard keeps exercising the GEN 24 MECHANISMS (the five
+# streams' ranking, the light rule, the cut-over that keeps the history) on the GEN 24 constants, pinned here.
+da.ROSTER = {"coin": ("leg2_prime", "prime_trig"), "stock": ("go_revived", "trig_strong", "elite_star")}
+da.CLASS_W = {"go_revived": 110, "trig_strong": 109, "elite_star": 108, "leg2_prime": 107, "prime_trig": 106, "star_go": 100}
+sh.DEMO_FEED_COIN = {"leg2_prime", "prime_trig"}
+sh.DEMO_FEED_STOCK = {"elite_star", "go_revived", "trig_strong"}
+da.LIGHT_RULE = True
+da.SIDE_ONLY = {"apex_v2": "SHORT"}
 PASS, FAIL = 0, []
 
 
@@ -79,7 +88,7 @@ def opened(pools, light=GREEN, st=None, now=NOW):
 
 
 print("1. the book and the five streams")
-check("GEN 24 on a fresh $5,000 book, coins and stocks", da.GEN == 24 and da.START_BAL == 5000.0 and da.STOCKS_ONLY is False and da.CUTOVER_DATE == "2026-12-01")
+check("a fresh $5,000 book, coins and stocks (GEN 25 today; the GEN 24 roster is pinned above)", da.GEN == 25 and da.START_BAL == 5000.0 and da.STOCKS_ONLY is False)
 check("stocks, in his order: conviction revival · strong trigger · elite star", da.ROSTER["stock"] == ("go_revived", "trig_strong", "elite_star"))
 check("coins, in his order: second leg × PRIME · PRIME × strong trigger", da.ROSTER["coin"] == ("leg2_prime", "prime_trig"))
 _seat = [s for s in da.CLASS_W if s not in da.ADD_ONLY]
@@ -184,10 +193,10 @@ bk = da.load()
 arch = [f for f in os.listdir(TMP) if ".gen23_" in f]
 _ar = json.load(io.open(os.path.join(TMP, arch[0]), encoding="utf-8")) if arch else {}
 check("every open seat is closed at the live price with the cut-over reason, and the GEN 23 ledger is archived whole",
-      len(ev) == 1 and ev[0][1]["symbol"] == STK2 and ev[0][1]["exit"] == 49.0 and "GEN 24 cut-over" in ev[0][1]["reason"] and "$5,000" in ev[0][1]["reason"]
+      len(ev) == 1 and ev[0][1]["symbol"] == STK2 and ev[0][1]["exit"] == 49.0 and f"GEN {da.GEN} cut-over" in ev[0][1]["reason"] and "$5,000" in ev[0][1]["reason"]
       and len(arch) == 1 and _ar.get("gen") == 23 and not _ar.get("open") and len(_ar.get("closed") or []) == 4, (ev, arch))
-check("the fresh book: GEN 24, $5,000, nothing open, nothing closed, a new start time, its own empty curve",
-      bk["gen"] == 24 and bk["balance"] == 5000.0 and bk["start"] == 5000.0 and not bk["open"] and not bk["closed"] and not bk["equity_hist"]
+check("the fresh book: this generation, $5,000, nothing open, nothing closed, a new start time, its own empty curve",
+      bk["gen"] == da.GEN and bk["balance"] == 5000.0 and bk["start"] == 5000.0 and not bk["open"] and not bk["closed"] and not bk["equity_hist"]
       and bk["started_at"] > old["started_at"] and bk["cutover_closed"] == 1 and "skip_log" not in bk and bk["from"].endswith(arch[0]))
 H = bk.get("history") or []
 check("the history is kept as it was: the two earlier closes and the two cut-over closes, every row stamped GEN 23, nothing altered",
@@ -215,10 +224,9 @@ check("the worker runs the cut-over first, fills the pools from the ladder and h
       "demo_account.cutover_fresh_book(_live)" in W and "for _s21 in demo_account.CLASS_W}" in W and W.count("light_fn=_demo_light") == 2
       and 'shadow_trader.open_from_signal("prime_trig", _sig_pt, _px_pt)' in W and W.count("demo_account.cutover_pending()") == 2)
 A = io.open(os.path.join(ROOT, "app.py"), encoding="utf-8").read()
-check("the page says GEN 24 and the five streams, and what left",
-      "🎮 DEMO $5,000 — GEN 24 · FIVE STREAMS" in A and "GEN 23 · COINS + STOCKS" not in A and "1. 💎⚡ CONVICTION REVIVAL (GO)" in A and "2. 💥 STRONG TRIGGER" in A
-      and "3. ⭐ ELITE STAR, every fire" in A and "4. 🔥🥇 SECOND LEG × PRIME" in A and "5. 💥🥇 PRIME × STRONG TRIGGER" in A and "left the demo on 1 Dec" in A
-      and "<b>The light rule:</b>" in A and "the 85% close" in A and "roster history (GEN 17 → 23)" in A)
+check("the page keeps GEN 24 in its roster history (the header is GEN 25's now)",
+      "GEN 24 (1 → 10 Dec): five streams on the light rule" in A and "GEN 23 · COINS + STOCKS" not in A and "the 85% close" in A
+      and "roster history (GEN 17 → 24)" in A)
 i_h = A.index("📜 Earlier trades (before this reset)")
 check("the page lists the earlier trades under the new book's own, from the history the cut-over carried, and counts them in nothing",
       '_dz.get("history")' in A[i_h - 400:i_h] and A.index("#### 📋 Closed trades") < i_h and '"book"' in A[i_h:i_h + 900]

@@ -1155,3 +1155,54 @@ only Render keeps, so the cause could not be read from the app. Asked to deploy 
 - **What it changes**: nothing in what rings. No bell, window, card, switch or record is touched; `send` returns what
   it returned. Rows are written only where the keys exist, so a laptop or a test writes none.
 - Guard: `.tg_sendlog_test.py` (21).
+
+## 🎮 DEMO GEN 25: THE SEATS ARE THE TELEGRAM LIST, FRESH $5,000 (2026-12-10) — `demo_account.py`, `shadow_trader.py`, `tg_roster.py`, `agent_worker.py`, `app.py`
+
+His words, once the green list's bells were seen to arrive on his phone: "can we change the demo seats to the same as
+we have for telegram and rest the bank to 5000 again".
+
+**The rule.** A demo seat opens, and margin is added, only for a fire whose entry bell is on the green list
+(`tg_roster.GREEN`): the same class, side and PKT window that ring on the phone, the window read at the fire.
+`demo_account.LIST_RULE` asks `list_fn`, which the worker hands as `agent_worker._demo_list` →
+`tg_roster.demo_green(stream, symbol, side, fire time)` → `green_ok` on the stream's bell (`tg_roster.DEMO_GREEN`;
+APEX V2 picks its bell by the side). The list is read live: a window he moves on or off the list moves on the demo
+with no change to the demo. A refused fire leaves a line under "seats not taken" ("not on the Telegram list: …").
+
+**The streams** are every desk tier with a bell on the list (`tg_roster.demo_roster()`; the guard holds
+`demo_account.ROSTER`, `shadow_trader.DEMO_FEED_COIN` / `DEMO_FEED_STOCK` equal to it, so a bell added to the list
+cannot be left off the demo unnoticed):
+
+| class | streams |
+|---|---|
+| stocks | conviction revival · strong trigger · elite star (every fire) · confirmed entry · strong trigger × Kronos |
+| coins | second leg × PRIME · PRIME × strong trigger · confirmed entry · conviction revival · the gated star · APEX V2 (both sides) · strong trigger × Kronos |
+
+**What changed against GEN 24.** `LIGHT_RULE = False` (the list is his own choice of windows and replaces the light;
+`True` puts the light back on top of the list). `SIDE_ONLY = {}` (APEX V2 longs seat in 21–01 as the list says). The
+confirmed entry is back on both classes, so its adds (`ADD_MAP`) are live again, each add only for a fire that is on
+the list. `trig_strong_kr` is new to the book: 10x, the 85% close, no Kronos exit, like every stream.
+
+**Not seated, by design.** The stock dip bell: it rings under a revival the demo already holds a seat on, and the book
+holds one seat a name. The demo follows the LIST, not each send: a bell switched off on the Bells page, or a message
+Telegram refuses, does not move it. A stock fire with Kronos agreeing rings once (the 💥🔮 bell); on the demo it is
+one seat too, labelled by whichever of the two desk seats is offered first.
+
+**Unchanged.** The stop rule's stops with the 8x seat on a wide one, one full seat at 10x, the 85% close, the heat cap,
+the daily rail, one seat a name, the seat taken the moment the desk opens it.
+
+**The cut-over** is GEN 24's (`cutover_fresh_book`, first cycle after the deploy): the GEN 24 seats still open close at
+the live price into the GEN 24 ledger, that ledger is archived as `.demo_account.json.gen24_<date>.json`, the fresh
+$5,000 book starts and carries the earlier closed trades under "history" (each row stamped with its book), which the
+engine never reads.
+
+**Told to him before the deploy** (9 Dec ledger, desk booking, in-sample: the list was picked from these same trades,
+so none of it is a forward record). Desk seats on the list since 17 Nov: stock longs 82% / +0.35R (192), stock shorts
+82% / +0.41R (78), coin longs 79% / +0.17R (234), coin shorts 84% / +0.33R (175). Over the last seven days about 26
+listed desk seats a day (stocks 8, coins 18), an upper bound for the demo (one seat a name, the two strong trigger
+tiers overlap). The largest stream by count is the coin strong trigger × Kronos, about 11 a day: longs 77% / +0.09R
+(158), shorts 79% / +0.17R (63), which is thin once the desk's ruler error (about 0.11 to 0.16R) is taken off.
+
+Guard `.demo_gen25_test.py` (55): every stream × class × side × window seats exactly where its bell rings, the list
+read live, both switches, the adds, the desk feed, the cut-over from a GEN 24 book, the worker's two paths and the
+page. `.demo_gen24_test.py`, `.demo_gen23_test.py`, `.demo_fast_test.py` and `.near_tp_test.py` pin the constants of
+their own generation at the top and keep testing the mechanisms. Revert: GEN 24 is at `da14a41`.

@@ -24,6 +24,10 @@ da.ROSTER = {"coin": ("elite_star", "elite_confirm", "go_revived", "apex_v2", "s
              "stock": ("elite_star", "go_revived", "trig_strong")}
 da.CLASS_W = {"elite_star": 110, "elite_confirm": 109, "go_revived": 108, "apex_v2": 107, "star_takenow": 106,
               "leg2_prime": 105, "trig_strong": 104, "star_go": 100}
+# 🎮 GEN 25 (2026-12-10) made the Telegram list the demo's gate and switched the light rule off; .demo_gen25_test.py
+# guards that. The mechanisms below are still exercised as they were written, so those constants are pinned too.
+da.LIGHT_RULE = True
+da.SIDE_ONLY = {"apex_v2": "SHORT"}
 PASS, FAIL = 0, []
 
 

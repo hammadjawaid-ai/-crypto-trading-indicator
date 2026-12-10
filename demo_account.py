@@ -186,7 +186,29 @@ STATE_FILE = os.environ.get("DEMO_STATE") or \
 # shorts 54% / −0.17R (13). The two coin streams fire about once a day each, so this book is mostly stocks; the
 # stock record is three weeks of a mostly falling market and shorts carried it.
 # Revert: GEN 23 is at b126463.
-GEN = 24
+# 🎮 GEN 25 (user 2026-12-10, the day after the green list went live on Telegram and once its bells were seen to
+# arrive: "can we change the demo seats to the same as we have for telegram and rest the bank to 5000 again").
+#   THE SEATS ARE THE LIST (LIST_RULE): a seat opens, and margin is added, only for a fire whose entry bell is on the
+#   green list (tg_roster.GREEN): the same class, side and PKT window that ring on his phone, the window read at the
+#   fire. The worker hands tg_roster.demo_green to try_open as list_fn. The list is read live, so a window he moves
+#   on or off the list moves on the demo with it, with no change here.
+#   THE STREAMS (ROSTER = every desk tier with a bell on the list, tg_roster.demo_roster): stocks 💎⚡ conviction
+#   revival, 💥 strong trigger, ⭐ elite star (every fire), 💎✅ confirmed entry, 💥🔮 strong trigger × Kronos; coins
+#   🔥🥇 second leg × PRIME, 💥🥇 PRIME × strong trigger, 💎✅ confirmed entry, 💎⚡ conviction revival, ⭐ the gated
+#   star, 🏆 APEX V2 (both sides: SIDE_ONLY is empty, the list names the side and window), 💥🔮 strong trigger ×
+#   Kronos. The ladder keeps the GEN 24 five in his order; the joiners follow (he gave no order for them).
+#   THE LIGHT RULE IS OFF (LIGHT_RULE = False): the list is his own choice of windows and replaces it; with both on
+#   the demo would seat fewer fires than ring. LIGHT_RULE = True puts it back on top of the list.
+#   NOT SEATED: the stock dip bell (it rings under a revival the demo already holds a seat on: one seat a name).
+#   The demo follows the LIST, not each send: a bell's own switch, or a send Telegram refuses, does not move it.
+#   UNCHANGED: the stop rule's stops with the 8x seat on a wide one, one full seat at 10x, the 85% close, the adds
+#   as written (ADD_MAP; with the confirmed entry back on both classes its adds are live again), the heat cap, the
+#   daily rail, one seat a name.
+#   THE CUT-OVER: as GEN 24. The GEN 24 seats still open close at the live price into the GEN 24 ledger, that
+#   ledger is archived, the fresh $5,000 book starts and carries the earlier closed trades under "history".
+# TOLD TO HIM AT WIRE TIME: the list was picked from three weeks of closed trades after the fact, so the demo is now
+# its first forward test; many listed windows hold under ten trades. Revert: GEN 24 is at da14a41.
+GEN = 25
 START_BAL = 5000.0
 # 🔁 GEN 22.1 (user 2026-11-17: "yes let confirmed entry, go and star replace the conviction seat remove
 # elite convcition from it"): elite conviction is the first fire on a move and the demo holds one seat
@@ -224,13 +246,18 @@ STOCKS_ONLY = False           # GEN 23: coins and stocks (GEN 21–22: True, sto
 # GEN 24 (user 2026-12-01): stocks 1. conviction revival · 2. strong trigger · 3. elite star; coins 4. second leg ×
 # PRIME · 5. PRIME × strong trigger. GEN 23, for a revert: {"coin": ("elite_star", "elite_confirm", "go_revived",
 # "apex_v2", "star_takenow", "leg2_prime"), "stock": ("elite_star", "go_revived", "trig_strong")}.
-ROSTER: dict = {"coin": ("leg2_prime", "prime_trig"),
-                "stock": ("go_revived", "trig_strong", "elite_star")}
+# GEN 25 (user 2026-12-10: "the same as we have for telegram"): every desk tier with a bell on the green list, by
+# class (tg_roster.demo_roster; the guard holds the two equal). GEN 24, for a revert: {"coin": ("leg2_prime",
+# "prime_trig"), "stock": ("go_revived", "trig_strong", "elite_star")}.
+ROSTER: dict = {"coin": ("leg2_prime", "prime_trig", "elite_confirm", "go_revived", "elite_star", "apex_v2",
+                         "trig_strong_kr"),
+                "stock": ("go_revived", "trig_strong", "elite_star", "elite_confirm", "trig_strong_kr")}
 STAR_GATED_COIN = True        # a coin star seats only when the gate passed it (the star bell's own rule on coins)
 STAR_GATE_PASS: set = {"pass", "1317-pass"}
-SIDE_ONLY: dict = {"apex_v2": "SHORT"}      # "Apex v2 Shorts"
+SIDE_ONLY: dict = {}          # GEN 25: the list names each stream's sides (GEN 23–24: {"apex_v2": "SHORT"})
 REVIVAL_CONV_ONLY = True      # go_revived seats are conviction revivals; a star's revival is the star seat's add
-LIGHT_RULE = True             # 🚦 a stream whose window light is 🔴 opens no seat and adds no margin (see GEN 23)
+LIST_RULE = True              # 📋 GEN 25: a fire that is not on the Telegram green list opens no seat, adds no margin
+LIGHT_RULE = False            # 🚦 GEN 25: off, the list replaces it (GEN 23–24: True, a 🔴 window opened nothing)
 WIDE_STOP_PCT = 0.078         # 🛡 a stop this far from the live price, or further, …
 WIDE_STOP_LEV = 8.0           # … opens at 8x on the same margin (a 10x seat cannot carry it). 0 = off
 REENTRY_ON = False            # GEN 20: a TP1 bank is final; no momentum re-entry is queued
@@ -415,7 +442,8 @@ NEAR_TP_FADE = 0.60          # how far it has given back
 # book exits the same way (LADDER_SRC below). Revert: put the streams back in this set.
 NEAR_TP_SRC: set = {"elite_confirm", "go_revived", "elite_star", "trig_strong", "elite_conv",
                     "apex_v2", "star_takenow", "leg2_prime",
-                    "prime_trig"}   # GEN 20–24: the 85% fade bank for every lane (prime_trig joined with GEN 24)
+                    "prime_trig",   # GEN 20–24: the 85% fade bank for every lane (prime_trig joined with GEN 24)
+                    "trig_strong_kr"}   # GEN 25
 # 🎯 GEN 22.8 THE 92% CLOSE (user 2026-11-20, after the TQQQB confirmed-entry seat of 19 Nov, which climbed towards
 # its TP1 and ended at the stop, −$334 with its added margin: "if the price is almost 92-95% to tp1 we should close
 # it"). CAVEAT TOLD TO HIM: that seat's fade bank never fired although the watcher was reading every 3-minute
@@ -438,7 +466,8 @@ NEAR_TP_SRC: set = {"elite_confirm", "go_revived", "elite_star", "trig_strong", 
 NEAR_TP_TOUCH = 0.85
 NEAR_TP_TOUCH_SRC: set = {"elite_confirm", "go_revived", "elite_star", "trig_strong", "elite_conv",
                           "apex_v2", "star_takenow", "leg2_prime",
-                          "prime_trig"}   # GEN 24: PRIME × strong trigger closes at 85% like every stream of the book
+                          "prime_trig",   # GEN 24: PRIME × strong trigger closes at 85% like every stream of the book
+                          "trig_strong_kr"}   # GEN 25: strong trigger × Kronos too
 # 🪜 THE DESK LADDER (shadow_trader's exit law, now the demo's for every GEN 19 lane): stop
 # → entry at +1R · stop → TP1 when TP1 prints · after TP1 the stop trails the peak by 1.2R ·
 # TP2 closes · 48h cuts at the live price. Nothing banks at TP1 — a winner runs to TP2 or
@@ -556,7 +585,8 @@ ROTATE_MAX = 0   # GEN 9 user order: rotation REMOVED
 SMART_EXIT_SKIP: set = {"elite_star", "star_prime", "star_trig", "conv_revival", "star_apexv2",
                         "apex_v2_gated", "prime_trig", "elite_confirm", "go_revived",
                         "trig_strong", "elite_conv",
-                        "apex_v2", "star_takenow", "leg2_prime"}   # GEN 19–23: no kronos exit anywhere
+                        "apex_v2", "star_takenow", "leg2_prime",   # GEN 19–23: no kronos exit anywhere
+                        "trig_strong_kr"}                          # GEN 25
 # GEN 12: kronos smart-exit off for all. Exits: SL-or-TP1-bank-100%
 # everywhere EXCEPT ⭐ elite_star's near-TP bank (own block) and
 # 💎🔮 elite_kr's RIDE (half-bank TP1 + BE + trail, in the TP1
@@ -668,11 +698,16 @@ MIN_RANK = 85.0  # GEN 9: anyone can take any place
 # which class a stream seats on). GEN 22 was elite_confirm 105 · go_revived 104 · elite_star 103 · trig_strong 102.
 # 🎮 GEN 24 — THE FIVE (user 2026-12-01), his order top to bottom. GEN 23 was elite_star 110 · elite_confirm 109 ·
 # go_revived 108 · apex_v2 107 · star_takenow 106 · leg2_prime 105 · trig_strong 104 · star_go 100.
-CLASS_W = {"go_revived": 110,     # stocks 1                                  💎⚡ CONVICTION REVIVAL (GO)
-           "trig_strong": 109,    # stocks 2                                  💥 STRONG TRIGGER
-           "elite_star": 108,     # stocks 3 (every fire)                     ⭐ ELITE STAR
-           "leg2_prime": 107,     # coins 4                                   🔥🥇 SECOND LEG × PRIME
-           "prime_trig": 106,     # coins 5                                   💥🥇 PRIME × STRONG TRIGGER
+# 🎮 GEN 25 — THE TELEGRAM LIST (user 2026-12-10): the GEN 24 five keep his order; the streams that join with the
+# list follow them (he gave no order). The order only decides who is served first when two fire in the same pass.
+CLASS_W = {"go_revived": 110,     # 💎⚡ CONVICTION REVIVAL (GO)               stocks, and coins since GEN 25
+           "trig_strong": 109,    # 💥 STRONG TRIGGER                         stocks
+           "elite_star": 108,     # ⭐ ELITE STAR                             stocks every fire; coins the gated star
+           "leg2_prime": 107,     # 🔥🥇 SECOND LEG × PRIME                    coins
+           "prime_trig": 106,     # 💥🥇 PRIME × STRONG TRIGGER                coins
+           "elite_confirm": 105,  # 💎✅ CONFIRMED ENTRY                      both classes (GEN 25)
+           "trig_strong_kr": 104,  # 💥🔮 STRONG TRIGGER × KRONOS             both classes (GEN 25)
+           "apex_v2": 103,        # 🏆 APEX V2, every fire                    coins, both sides (GEN 25)
            "star_go": 100}        # add-only (ADD_ONLY): the ⭐ star's GO FAST / GO LATE, never a seat
 # 🪑 SPARE-SEAT RULE: a listed stream may open only while at least
 # this many seats stay free after it, so the priority three always
@@ -976,7 +1011,7 @@ def lev_for(src: str, conf=None, burst=None) -> float:
     return {"elite_star": 10.0, "star_prime": 10.0, "star_trig": 10.0, "conv_revival": 10.0,
             "star_apexv2": 10.0, "apex_v2_gated": 10.0, "prime_trig": 10.0, "elite_confirm": 10.0,
             "go_revived": 10.0, "trig_strong": 10.0, "elite_conv": 10.0,
-            "apex_v2": 10.0, "star_takenow": 10.0, "leg2_prime": 10.0,
+            "apex_v2": 10.0, "star_takenow": 10.0, "leg2_prime": 10.0, "trig_strong_kr": 10.0,
             "star_go": 10.0}.get(src, LEV_GEN13)   # GEN 19–23: flat 10x (try_open opens a wide stop at WIDE_STOP_LEV)
 
 
@@ -1254,7 +1289,7 @@ def rank_candidates(pools: dict, tier_form: dict) -> list:
 
 
 def try_open(state: dict, cands: list, live_fn, active=None,
-             now=None, window_rank=None, light_fn=None):
+             now=None, window_rank=None, light_fn=None, list_fn=None):
     """Fill free slots with the best in-zone candidates. Real-account
     rules: seat caps, one per coin, margin sized off the CURRENT
     balance, entry fee paid immediately.
@@ -1262,6 +1297,11 @@ def try_open(state: dict, cands: list, live_fn, active=None,
     🚦 GEN 23: light_fn(stream, symbol, side, fire_ts) -> (light, text) is the stream's own window light since
     the stop rule (the worker hands tg_roster.demo_light). 🔴 opens no seat and adds no margin; a light that
     cannot be read is treated as 🔴. With no light_fn (or LIGHT_RULE off) no light is read.
+
+    📋 GEN 25: list_fn(stream, symbol, side, fire_ts) -> (on the list, why) is the Telegram green list's word on
+    the fire (the worker hands tg_roster.demo_green). A fire that is not on the list opens no seat and adds no
+    margin; a list that cannot be read refuses. It is asked before the light. With no list_fn (or LIST_RULE off)
+    the list is not read.
 
     GEN 7 ROTATION (user 2026-08-26: "if the signals get healthier
     from other coins we should close the weak ones"): `active` = the
@@ -1317,20 +1357,30 @@ def try_open(state: dict, cands: list, live_fn, active=None,
     for p in state["open"]:
         src_n[p.get("src")] = src_n.get(p.get("src"), 0) + 1
     def _light(src9, c9, fired9):
-        """🚦 GEN 23 -> (ok, text). ok is False only when this stream's window light is 🔴 or cannot be read."""
-        if not LIGHT_RULE or light_fn is None:
-            return True, ""
+        """📋 GEN 25, then 🚦 GEN 23 -> (ok, text). ok is False when the fire is not on the Telegram list (or the
+        list cannot be read), or when this stream's window light is 🔴 or cannot be read. Each rule only when on."""
         try:
             _f9 = float(fired9 or 0) or _t
         except (TypeError, ValueError):
             _f9 = _t
+        _lt9 = ""
+        if LIST_RULE and list_fn is not None:
+            try:
+                _ok9, _why9 = list_fn(src9, c9.get("symbol"), c9.get("side"), _f9)
+            except Exception as _ge9:
+                return False, f"the Telegram list could not be read ({str(_ge9)[:40]})"
+            if not _ok9:
+                return False, f"not on the Telegram list: {_why9}"
+            _lt9 = f"📋 {_why9}"
+        if not LIGHT_RULE or light_fn is None:
+            return True, _lt9
         try:
             _l9, _x9 = light_fn(src9, c9.get("symbol"), c9.get("side"), _f9)
         except Exception as _le9:
             return False, f"the window light could not be read ({str(_le9)[:40]})"
         if str(_l9) == "🔴":
             return False, f"🔴 window for this stream since the stop change: {_x9}"
-        return True, f"{_l9} {_x9}"
+        return True, (f"{_lt9} · " if _lt9 else "") + f"{_l9} {_x9}"
 
     _win = pkt_window4(_t)                      # 🕐 GEN 22.4: the window's leverage, its seat cap, its adds
     _wmax = WINDOW_MAX_NEW.get(_win)
@@ -1743,7 +1793,7 @@ def cutover_pending() -> bool:
 
 
 cutover_gen18 = cutover_fresh_book        # the GEN 18 name, kept for callers
-CUTOVER_DATE = "2026-12-01"               # GEN 24 (GEN 23: "2026-11-23")
+CUTOVER_DATE = "2026-12-10"               # GEN 25 (GEN 24: "2026-12-01", GEN 23: "2026-11-23")
 HISTORY_KEEP = 2000                       # 📜 closed trades of earlier books carried under "history" (newest kept)
 
 

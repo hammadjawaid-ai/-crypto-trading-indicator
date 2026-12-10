@@ -31,6 +31,11 @@ da.ROSTER = {"coin": ("elite_star", "elite_confirm", "go_revived", "apex_v2", "s
 da.CLASS_W = {"elite_star": 110, "elite_confirm": 109, "go_revived": 108, "apex_v2": 107, "star_takenow": 106,
               "leg2_prime": 105, "trig_strong": 104, "star_go": 100}
 sh.DEMO_FEED_COIN = {"elite_star", "elite_confirm", "go_revived", "apex_v2", "star_takenow", "leg2_prime"}
+sh.DEMO_FEED_STOCK = {"elite_star", "go_revived", "trig_strong"}
+# 🎮 GEN 25 (2026-12-10) made the Telegram list the demo's gate and switched the light rule off; .demo_gen25_test.py
+# guards that. The mechanisms below are still exercised as they were written, so those constants are pinned too.
+da.LIGHT_RULE = True
+da.SIDE_ONLY = {"apex_v2": "SHORT"}
 PASS, FAIL = 0, []
 
 
@@ -86,7 +91,7 @@ def opened(pools, light=GREEN, st=None, now=NOW):
 
 
 print("1. the book and the two rosters")
-check("a $5,000 book, coins and stocks (GEN 24 today; the GEN 23 roster is pinned above)", da.GEN == 24 and da.START_BAL == 5000.0 and da.STOCKS_ONLY is False)
+check("a $5,000 book, coins and stocks (GEN 25 today; the GEN 23 roster is pinned above)", da.GEN == 25 and da.START_BAL == 5000.0 and da.STOCKS_ONLY is False)
 check("coins, in his order: gated star · confirmed entry · conviction revival · APEX V2 shorts · star × take-now · second leg × PRIME",
       da.ROSTER["coin"] == ("elite_star", "elite_confirm", "go_revived", "apex_v2", "star_takenow", "leg2_prime"))
 check("stocks, in his order: star · conviction revival · strong trigger", da.ROSTER["stock"] == ("elite_star", "go_revived", "trig_strong"))
@@ -319,8 +324,8 @@ check("the seat taken at the signal waits for the cut-over; the cycle prints whe
 i_go = W.index('"src": "star_go", "fired_at": _ew_now')
 check("the star's GO is offered to the demo when the phone heard the star", 'if _ew.get("star") and _ew.get("buzzed"):' in W[i_go - 900:i_go] and "shadow_trader.demo_offer({" in W[i_go - 900:i_go])
 A = io.open(os.path.join(ROOT, "app.py"), encoding="utf-8").read()
-check("the page still says the light rule, the 8x seat and the 85% close (its header is GEN 24's now)",
-      "🎮 DEMO $5,000 — GEN 24 · FIVE STREAMS" in A and "GEN 22 · STOCKS ONLY" not in A and "<b>The light rule:</b>" in A and "opens at 8x" in A
+check("the page still says the 8x seat and the 85% close (its header is GEN 25's now: the list replaced the light rule)",
+      "🎮 DEMO $5,000 — GEN 25 · THE TELEGRAM LIST" in A and "GEN 22 · STOCKS ONLY" not in A and "<b>The light rule is off</b>" in A and "opens at 8x" in A
       and "the 85% close" in A and "Fresh $5,000 book since" in A and "_p.get('light')" in A)
 
 print(f"\n{PASS} passed, {len(FAIL)} failed")

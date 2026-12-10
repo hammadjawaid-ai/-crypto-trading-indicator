@@ -225,7 +225,14 @@ BELL_TIER = {"elite_star": "elite_star", "elite_agrade": "elite_agrade", "elite_
 DEMO_BELL = {"elite_star": "elite_star", "star_go": "elite_star", "elite_confirm": "elite_confirm",
              "go_revived": "conv_revival", "apex_v2": "apex_v2_short", "star_takenow": "star_takenow",
              "leg2_prime": "leg2_prime", "trig_strong": "trig_strong",
-             "prime_trig": "prime_trig"}      # 🎮 GEN 24 (2026-12-01): PRIME × strong trigger joins the demo, coins
+             "prime_trig": "prime_trig",      # 🎮 GEN 24 (2026-12-01): PRIME × strong trigger joins the demo, coins
+             "trig_strong_kr": "trig_kr"}     # 🎮 GEN 25 (2026-12-10): strong trigger × Kronos joins, both classes
+# 🎮 GEN 25 (user 2026-12-10: "can we change the demo seats to the same as we have for telegram"): the demo's stream →
+# the entry bell on the green list it seats with (demo_green). APEX V2 is two bells, one a side, so demo_green picks
+# it by the side. The ⭐ star's GO is not here: it is offered only for a star the phone heard, and only ever adds.
+DEMO_GREEN = {"elite_star": "elite_star", "elite_confirm": "elite_confirm", "go_revived": "conv_revival",
+              "leg2_prime": "leg2_prime", "prime_trig": "prime_trig", "trig_strong": "trig_strong",
+              "trig_strong_kr": "trig_kr"}
 _BELL_CACHE: dict = {}
 
 
@@ -976,6 +983,30 @@ def demo_light(src, symbol, side, ts, now: float | None = None):
     wc = _cell(r for s, o, r in rows if s == sd and o >= RULE_SINCE_TS and tg_cells.window_of(o) == win)
     who = {"LONG": "longs", "SHORT": "shorts"}.get(sd, "")
     return _ba_light(wc), (f"{win} PKT {who} {_recw(wc)}" if wc else f"{win} PKT {who} no closed trade yet")
+
+
+def demo_green(src, symbol, side, ts):
+    """📋 GEN 25 (user 2026-12-10: "can we change the demo seats to the same as we have for telegram") -> (seats, why).
+    The demo opens a seat, or adds margin, only for a fire whose entry bell is on the green list: the same class,
+    side and PKT window that ring on the phone (green_ok), the window read at the fire (`ts`). It reads the list
+    alone, so a bell's own switch or a failed send does not move the demo. The ⭐ star's GO passes: the worker offers
+    it only for a star the phone heard, and it only adds to a seat the list opened. Raises KeyError for a stream with
+    no bell on the list, so the demo refuses rather than guesses."""
+    s, sd = str(src), str(side or "").upper()
+    if s == "star_go":
+        return True, "the GO of a star the phone heard"
+    key = ("apex_v2_short" if sd == "SHORT" else "apex_v2_long") if s == "apex_v2" else DEMO_GREEN[s]
+    return green_ok(key, symbol, sd, float(ts))
+
+
+def demo_roster() -> dict:
+    """📋 GEN 25 -> {"coin": {desk tiers}, "stock": {desk tiers}}: the desk tiers whose entry bell is on the green
+    list for that class, on either side. The demo's two rosters and the desk's demo feed must equal this (guard
+    .demo_gen25_test.py), so a bell added to the list cannot be left off the demo unnoticed."""
+    out = {"coin": set(), "stock": set()}
+    for (cls, _sd), bells in GREEN.items():
+        out[cls].update(BELL_TIER[k] for k in bells)
+    return out
 
 
 def us_session(now: float | None = None) -> str:

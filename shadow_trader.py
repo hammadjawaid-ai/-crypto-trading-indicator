@@ -84,8 +84,13 @@ DEMO_FEED: list = []          # 🎮 desk seats offered to the demo (newest last
 # 🎮 GEN 24 (user 2026-12-01: "following streams only now"): coins offer second leg × PRIME and PRIME × strong trigger;
 # stocks are unchanged. GEN 23 coins, for a revert: {"elite_star", "elite_confirm", "go_revived", "apex_v2",
 # "star_takenow", "leg2_prime"}. The desk opens every tier exactly as before; this is only the demo's list.
-DEMO_FEED_COIN: set = {"leg2_prime", "prime_trig"}
-DEMO_FEED_STOCK: set = {"elite_star", "go_revived", "trig_strong"}
+# 🎮 GEN 25 (user 2026-12-10: "can we change the demo seats to the same as we have for telegram"): the desk offers the
+# demo every tier with a bell on the green list for that class (tg_roster.demo_roster); demo_account asks the list
+# for the side and the window. GEN 24, for a revert: coins {"leg2_prime", "prime_trig"}, stocks {"elite_star",
+# "go_revived", "trig_strong"}.
+DEMO_FEED_COIN: set = {"leg2_prime", "prime_trig", "elite_confirm", "go_revived", "elite_star", "apex_v2",
+                       "trig_strong_kr"}
+DEMO_FEED_STOCK: set = {"elite_star", "go_revived", "trig_strong", "elite_confirm", "trig_strong_kr"}
 DEMO_FEED_TIERS: set = DEMO_FEED_STOCK   # the GEN 21–22 name (stock tiers), kept for callers
 DEMO_FEED_KEEP = 200          # entries kept (60 while the feed was stock names only)
 DEMO_FEED_TTL_S = 2700        # a seat is offered for 45 minutes (the worker goes round in 17–20)

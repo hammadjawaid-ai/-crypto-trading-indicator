@@ -292,7 +292,7 @@ SITES = ['elif not _green("revival_dip", w["symbol"], w["side"], float(now),',
          'if not TG_GO_LIVE or not _green(',
          'and _green("trig_strong", a["symbol"], a["side"])):',
          'and _green("trig_kr", a["symbol"], a["side"])):']
-check("every entry bell's send site asks the list (13 sites)", all(W.count(s) == 1 for s in SITES) and W.count("_green(") == 14, [s for s in SITES if W.count(s) != 1] or W.count("_green("))
+check("every entry bell's send site asks the list (13 sites)", all(W.count(s) == 1 for s in SITES) and W.count("_green(") - W.count("demo_green(") == 14, [s for s in SITES if W.count(s) != 1] or W.count("_green("))
 check("a star the list keeps off rings no thread: the same silent path as a gated star", 'ok, _m9, _ids9 = False, "green list", None' in W
       and W.index('ok, _m9, _ids9 = False, "gated", None') < W.index('ok, _m9, _ids9 = False, "green list", None') < W.index('_msg9 = _rule_card(_msg9, _pmx, "elite_star" if _star9 else "elite_agrade")'))
 check("the star's gate and its stamp are untouched (the gated record keeps its meaning)", re.search(r"^STAR_UNGATED_1317 = True\b", W, re.M) and re.search(r"^TG_GATES = True$", W, re.M)
@@ -370,8 +370,9 @@ check("no other bell's switch was flipped by this change", all(d[k] is v for k, 
 P = io.open(os.path.join(ROOT, "tg_bells_page.py"), encoding="utf-8").read()
 check("the Bells page states the list and shows the master switch as ON / OFF", "Since 9 Dec only the green list rings." in P and 'r["flag"] == "TG_GREEN_ONLY"' in P
       and "Only the green list rings" in P and "strong trigger 09–13" in P and "second leg × PRIME every hour" in P)
-check("the demo's light rule and feed are untouched", "LIGHT_RULE = True" in io.open(os.path.join(ROOT, "demo_account.py"), encoding="utf-8").read()
-      and tr.DEMO_BELL["go_revived"] == "conv_revival" and tr.BELL_TIER["conv_revival"] == "go_revived")
+check("the demo reads this list since GEN 25 (10 Dec), through the worker; the bells themselves are untouched by that",
+      "\nLIST_RULE = True" in io.open(os.path.join(ROOT, "demo_account.py"), encoding="utf-8").read().replace("\r\n", "\n")
+      and "list_fn=_demo_list" in W and tr.DEMO_BELL["go_revived"] == "conv_revival" and tr.BELL_TIER["conv_revival"] == "go_revived")
 
 check("the weekly check is a switch of its own, on, right under the master switch", d.get("TG_GREEN_WEEKLY") is True and ts.REGISTRY[1][0] == "TG_GREEN_WEEKLY"
       and ts.REGISTRY[1][2] is None and re.search(r"^TG_GREEN_WEEKLY = True$", W, re.M))

@@ -29,6 +29,11 @@ da.ROSTER = {"coin": ("elite_star", "elite_confirm", "go_revived", "apex_v2", "s
 da.CLASS_W = {"elite_star": 110, "elite_confirm": 109, "go_revived": 108, "apex_v2": 107, "star_takenow": 106,
               "leg2_prime": 105, "trig_strong": 104, "star_go": 100}
 sh.DEMO_FEED_COIN = {"elite_star", "elite_confirm", "go_revived", "apex_v2", "star_takenow", "leg2_prime"}
+sh.DEMO_FEED_STOCK = {"elite_star", "go_revived", "trig_strong"}
+# 🎮 GEN 25 (2026-12-10) made the Telegram list the demo's gate and switched the light rule off; .demo_gen25_test.py
+# guards that. The mechanisms below are still exercised as they were written, so those constants are pinned too.
+da.LIGHT_RULE = True
+da.SIDE_ONLY = {"apex_v2": "SHORT"}
 TT = float(da.NEAR_TP_TOUCH)                                  # the demo's near-TP close level (22.8)
 R_NT = f"🎯 closed at {TT * 100:.0f}% of the way to TP1"
 PASS, FAIL = 0, []
@@ -250,6 +255,9 @@ check("desk hook: an error inside it never stops the desk seat", sh.open_from_si
 sh.store, sh.DEMO_HOOK = _keep_store, _keep_hook
 # the worker's own hook, against this temp book
 import agent_worker as aw      # noqa: E402
+# 🎮 GEN 25: the worker also hands the Telegram list to the demo (.demo_gen25_test.py guards it); pinned open here,
+# these checks are about the seat taken at the signal
+aw._demo_list = lambda src, sym, side, ts: (True, "pinned")
 check("worker: the hook is wired, the watcher is started from cycle(), the demo block holds the lock from load to save",
       sh.DEMO_HOOK is aw._demo_instant and aw.DEMO_INSTANT is True and aw.demo_account is da)
 W = io.open(os.path.join(ROOT, "agent_worker.py"), encoding="utf-8").read()

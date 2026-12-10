@@ -91,10 +91,11 @@ config.BSTOCK_VALIDATED = False
 check("demo: with the gate closed again it would take no seat (the revert works)",
       da.rank_candidates({"elite_star": [cand]}, {}) == [])
 config.BSTOCK_VALIDATED = True
-check("demo GEN 24 takes coins and stocks, each class on its own roster: a stock star ranks, a coin star takes no seat even when "
+check("demo GEN 25 takes coins and stocks, each class on its own roster: a stock star ranks, a coin star ranks only when "
       "the gate passed it, a coin second leg × PRIME ranks",
       da.STOCKS_ONLY is False and len(da.rank_candidates({"elite_star": [cand]}, {})) == 1
-      and da.rank_candidates({"elite_star": [dict(cand, symbol="SOLUSDT", base="SOL", gate="pass")]}, {}) == []
+      and da.rank_candidates({"elite_star": [dict(cand, symbol="SOLUSDT", base="SOL")]}, {}) == []
+      and len(da.rank_candidates({"elite_star": [dict(cand, symbol="SOLUSDT", base="SOL", gate="pass")]}, {})) == 1
       and len(da.rank_candidates({"leg2_prime": [dict(cand, symbol="SOLUSDT", base="SOL")]}, {})) == 1)
 da.STOCKS_ONLY = True
 check("demo: the stocks-only switch still shuts every coin out (the GEN 22 revert)",
