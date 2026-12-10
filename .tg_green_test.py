@@ -680,6 +680,77 @@ for k, v in keep12.items():
     tr.GREEN[k].update(v)
 check("the list changed, so the worker sends the 📋 list once after this deploy", tag12 != old12 and tr.green_list_tag() == tag12, (tag12, old12))
 
+# ---------------------------------------------------------------------------------------------------------------
+print("\n13. 🩹 2026-12-10: the list's gate is reachable from every send site (no local hides a module function)")
+# From the 9 Dec build to 10 Dec the worker's cycle() held an old local named _green (a set of green desk tiers). A
+# name assigned anywhere in a function is local to the whole function, so every _green(...) call inside cycle() raised
+# instead of asking the list; each send site caught the error and went on without its bell. No star, confirmed entry,
+# conviction revival, PRIME pair or APEX V2 bell rang or left a row in the send log for a day, and a star that reached
+# the check also lost its record, its desk seat and its watch. The checks above read the text of each send site and
+# call the module's _green directly, so they all passed. These read the compiled function and the scopes.
+import ast    # noqa: E402
+
+
+def _shadowed(src13):
+    """[(function, name, line)]: a local or an argument of a function named like a function of its own module."""
+    tree13 = ast.parse(src13)
+    mod13 = {n.name for n in tree13.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+    hits13 = []
+    for f13 in [n for n in ast.walk(tree13) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]:
+        bound13, glob13 = {}, set()
+
+        def _walk13(node):
+            for ch in ast.iter_child_nodes(node):
+                if isinstance(ch, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                    bound13.setdefault(ch.name, ch.lineno)
+                    continue
+                if isinstance(ch, (ast.Lambda, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+                    continue
+                if isinstance(ch, (ast.Global, ast.Nonlocal)):
+                    glob13.update(ch.names)
+                if isinstance(ch, ast.Name) and isinstance(ch.ctx, (ast.Store, ast.Del)):
+                    bound13.setdefault(ch.id, ch.lineno)
+                if isinstance(ch, ast.ExceptHandler) and ch.name:
+                    bound13.setdefault(ch.name, ch.lineno)
+                if isinstance(ch, (ast.Import, ast.ImportFrom)):
+                    for a13 in ch.names:
+                        bound13.setdefault((a13.asname or a13.name).split(".")[0], ch.lineno)
+                _walk13(ch)
+        _walk13(f13)
+        for a13 in f13.args.posonlyargs + f13.args.args + f13.args.kwonlyargs:
+            bound13.setdefault(a13.arg, f13.lineno)
+        hits13 += [(f13.name, nm, ln) for nm, ln in bound13.items() if nm in mod13 and nm not in glob13 and nm != f13.name]
+    return hits13
+
+
+check("the scan finds the 9 Dec shape: a function that calls a module function and also assigns that name",
+      _shadowed("def _green(k):\n    return True\n\ndef cycle():\n    if _green('a'):\n        pass\n    _green = set()\n") == [("cycle", "_green", 7)]
+      and _shadowed("def _green(k):\n    return True\n\ndef cycle():\n    _green_tiers = set()\n    return _green('a')\n") == [])
+for _mod13 in ("agent_worker.py", "shadow_trader.py", "demo_account.py", "tg_roster.py", "tg_cells.py", "telegram_notify.py", "stop_rule.py", "launch.py"):
+    _h13 = _shadowed(io.open(os.path.join(ROOT, _mod13), encoding="utf-8").read())
+    check(f"{_mod13}: no function has a local named like a function of the module", _h13 == [], _h13)
+_cy13 = aw.cycle.__code__
+check("cycle(): _green is the module's function there (a global load, never a local)",
+      "_green" not in _cy13.co_varnames and "_green" not in _cy13.co_cellvars and "_green" in _cy13.co_names
+      and callable(aw._green) and aw._green.__code__.co_varnames[:3] == ("key", "symbol", "side"))
+check("cycle(): the helpers a send site calls are all global loads",
+      all(n13 not in _cy13.co_varnames and n13 in _cy13.co_names
+          for n13 in ("_green", "_rule_card", "_tg_rang", "_kr_note", "_bstock_quiet", "_rev_dip_arm", "_rev_dip_tick")))
+check("the desk's green-light announcements keep their own name", W.count("_green_tiers") == 3 and "for _gt in _green_tiers:" in W
+      and not re.search(r"^\s*_green\s*=", W, re.M))
+_log13 = []
+_keep13 = (getattr(aw.tg, "log_event", None), aw.TG_GREEN_ONLY)
+aw.tg.log_event = lambda kind, head, msg="": _log13.append((kind, head, msg))
+aw.TG_GREEN_ONLY = True
+_w13 = calendar.timegm((2026, 12, 10, 14, 34, 0))        # 19:34 PKT, the 17–21 window
+_r13 = (aw._green("apex_v2_long", "ANTBUSDT", "LONG", _w13), aw._green("elite_confirm", "PEPEUSDT", "LONG", _w13),
+        aw._green("apex_v2_short", "NEARUSDT", "SHORT", _w13))
+aw.tg.log_event, aw.TG_GREEN_ONLY = _keep13
+check("the two fires of 10 Dec 19:34 PKT that left no row: the list keeps both off the phone and each leaves its row",
+      _r13 == (False, False, True) and [x[0] for x in _log13] == ["silent", "silent"]
+      and "ANTB LONG" in _log13[0][1] and "17–21 PKT is not on the green list" in _log13[0][2]
+      and "PEPE LONG" in _log13[1][1] and "not on the green list for coin longs" in _log13[1][2], (_r13, _log13))
+
 print(f"\n{PASS} passed, {len(FAIL)} failed")
 for f in FAIL:
     print("FAIL:", f)

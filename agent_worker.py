@@ -6033,12 +6033,19 @@ def cycle() -> None:
         print("  bottom_watch error:", _bw_exc, flush=True)
 
     # 🟢 GREEN LIGHT announcements stay (desk reports, rare + informative)
+    # 🩹 2026-12-10: this set was named _green. A name assigned anywhere in a function is local to the whole
+    # function, so from the 9 Dec green list build (the module's function _green, the list's word on a bell) every
+    # call of that function inside cycle() raised instead of asking the list: above this line "cannot access local
+    # variable", below it "'set' object is not callable". Each send site caught the error and went on without
+    # its bell, so from 9 Dec 16:08 PKT no entry bell sent from cycle() rang or left a row in the send log (star,
+    # confirmed entry, conviction revival, the PRIME pairs, APEX V2); only the trigger watch's bells and the dip
+    # bell's check, which live in other functions, worked. Guard: .tg_green_test.py section 13.
     try:
-        _green = {rec["tier"] for rec in shadow_trader.tier_records()
-                  if rec.get("green")}
+        _green_tiers = {rec["tier"] for rec in shadow_trader.tier_records()
+                        if rec.get("green")}
     except Exception:
-        _green = set()
-    for _gt in _green:
+        _green_tiers = set()
+    for _gt in _green_tiers:
         if store.should_alert(f"green:{_gt}", 30 * 24 * 3600):
             ok, _ = _MUTE_R9(f"🟢 GREEN LIGHT — `{_gt}` "  # 📵 R9 mute
                             f"profitable after fees in its live forward "
