@@ -9959,6 +9959,10 @@ if active_section == "🎯 True Signal":
 # ===========================================================================
 if active_section == "🎮 Demo Trading":
     import demo_account as _da
+    try:                                   # 🎮 2026-12-11: the stream's bell name, the seat's list light, how long a close took
+        import demo_view as _dv
+    except Exception:
+        _dv = None
 
     _dz = _da.load()
     _bal = float(_dz.get("balance") or 0)
@@ -10126,6 +10130,8 @@ if active_section == "🎮 Demo Trading":
                  * (1 if _p["side"] == "LONG" else -1)) if _lp else 0
         _col = "#2ed47a" if _upnl >= 0 else "#ff5c5c"
         _age_h = (time.time() - float(_p["opened_at"])) / 3600
+        _nm9 = _dv.name(_p.get("src")) if _dv else ""            # 🎮 2026-12-11: the bell's emoji and name
+        _lm9 = _dv.lamp_now(_p) if _dv else ""                  # 🚥 its list light: stamped at the open, else read now
         st.markdown(
             f"<div style='background:rgba(64,196,255,0.05);border:"
             f"1.5px solid rgba(64,196,255,0.4);border-radius:12px;"
@@ -10133,11 +10139,13 @@ if active_section == "🎮 Demo Trading":
             f"<b style='font-size:1.05rem'>{_p['base']}</b> "
             f"<span style='color:{'#2ed47a' if _p['side'] == 'LONG' else '#ff5c5c'};"
             f"font-weight:800'>{_p['side']}</span> "
+            f"<span style='font-size:0.95rem;font-weight:700'>{_nm9}</span> "
             f"<span style='color:#8b93a7;font-size:0.72rem'>· src "
             f"{_p.get('src')} · {_age_h:.1f}h · notional "
             f"${_p.get('notional', 0):,.0f} (~{_p.get('lev', '?')}× "
             f"the account)"
             f"{' · 💰 TP1 banked, stop @ BE' if _p.get('be_set') else ''}"
+            f"{' · list light ' + _lm9 if _lm9 else ''}"
             f"{' · 🕐 ' + str(_p.get('clock')) if _p.get('clock') else ''}"
             f"{' · ' + ('' if str(_p.get('light')).startswith('📋') else '🚦 ') + str(_p.get('light')) if _p.get('light') else ''}"
             f"{' · ⭐➕ added $' + format(sum(float(a.get('margin') or 0) for a in (_p.get('adds') or [])), ',.0f') + ' (' + str(_p.get('added')) + ')' if _p.get('adds') else ''}"
@@ -10199,14 +10207,32 @@ if active_section == "🎮 Demo Trading":
         _cdf = _dz_pd2.DataFrame(_closedp[::-1])
         _cdf["when"] = _dz_pd2.to_datetime(
             _cdf["closed_at"], unit="s").dt.strftime("%m-%d %H:%M")
-        st.dataframe(
-            _cdf[["when", "base", "side", "src", "reason", "entry",
-                  "exit", "pnl"]],
-            use_container_width=True, hide_index=True)
+        # 🎮 2026-12-11 (user: "closed histroy should also mentione dwhat time it got closed after the signal like how
+        # much time it took to hit tp or sl and also add the moji of green red signal into it"): the result with its
+        # colour, the stream as its bell is named, how long the trade ran, and the list light the seat opened on
+        _ccols = ["when", "base", "side", "src", "reason", "entry", "exit", "pnl"]
+        if _dv is not None:
+            try:
+                _crow = _closedp[::-1]
+                _cdf["result"] = [_dv.result(t) for t in _crow]
+                _cdf["stream"] = [_dv.name(t.get("src")) for t in _crow]
+                _cdf["took"] = [_dv.took(t) for t in _crow]
+                _cdf["list light at open"] = [_dv.lamp(t) for t in _crow]
+                _ccols = ["when", "result", "base", "side", "stream", "took", "list light at open", "reason",
+                          "entry", "exit", "pnl"]
+            except Exception:
+                _ccols = ["when", "base", "side", "src", "reason", "entry", "exit", "pnl"]
+        st.dataframe(_cdf[_ccols], use_container_width=True, hide_index=True)
         _net = sum(float(t.get("pnl") or 0) for t in _closedp)
         st.caption(f"**Net realized: {_net:+,.2f}$** across "
                    f"{len(_closedp)} closes · fees included in every "
                    f"number.")
+        st.caption("result: 🟢 closed in profit · 🔴 closed at a loss, after fees, with what closed it (TP = the 85% "
+                   "close · SL = the stop · closed at live = a reset or a replaced seat). took: from the signal to the "
+                   "close (a seat opened before this was added: from its open). list light at open: the record of the "
+                   "seat's own bell, for its class, side and PKT window, as the seat opened "
+                   "(🟢 70%+ with the average above zero · 🟡 60–70% or a losing average · 🔴 under 60% · ⚪ no trade "
+                   "yet); a seat opened before this was added shows —. when is UTC.")
         # 📊 daily P&L bars
         try:
             _cdf["day"] = _dz_pd2.to_datetime(
@@ -10229,12 +10255,24 @@ if active_section == "🎮 Demo Trading":
             _hdf2["when"] = _dz_pd4.to_datetime(_hdf2["closed_at"], unit="s").dt.strftime("%m-%d %H:%M")
             _hdf2["book"] = ["GEN " + str(int(g)) if str(g).replace(".0", "").isdigit() else "earlier"
                              for g in (_hdf2["gen"] if "gen" in _hdf2 else [None] * len(_hdf2))]
-            st.dataframe(_hdf2[["when", "book", "base", "side", "src", "reason", "entry", "exit", "pnl"]],
-                         use_container_width=True, hide_index=True)
+            _hcols = ["when", "book", "base", "side", "src", "reason", "entry", "exit", "pnl"]
+            if _dv is not None:                # 🎮 2026-12-11: the same result / stream / took columns as above
+                try:
+                    _hrow = _histp[::-1]
+                    _hdf2["result"] = [_dv.result(h) for h in _hrow]
+                    _hdf2["stream"] = [_dv.name(h.get("src")) for h in _hrow]
+                    _hdf2["took"] = [_dv.took(h) for h in _hrow]
+                    _hcols = ["when", "book", "result", "base", "side", "stream", "took", "reason", "entry", "exit",
+                              "pnl"]
+                except Exception:
+                    _hcols = ["when", "book", "base", "side", "src", "reason", "entry", "exit", "pnl"]
+            st.dataframe(_hdf2[_hcols], use_container_width=True, hide_index=True)
             _hw = sum(1 for h in _histp if float(h.get("pnl") or 0) > 0)
             st.caption(f"{len(_histp)} closes kept from the earlier book · {_hw} won · net "
                        f"{sum(float(h.get('pnl') or 0) for h in _histp):+,.2f}$ as booked. These trades are history "
-                       f"only: the balance, the win rate and the curve above belong to the fresh $5,000 book.")
+                       f"only: the balance, the win rate and the curve above belong to the fresh $5,000 book. "
+                       f"took: from the seat's open to its close (these books did not keep the signal time or the "
+                       f"light a seat opened on).")
     except Exception:
         pass
 

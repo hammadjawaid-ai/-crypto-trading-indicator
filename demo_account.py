@@ -1289,7 +1289,7 @@ def rank_candidates(pools: dict, tier_form: dict) -> list:
 
 
 def try_open(state: dict, cands: list, live_fn, active=None,
-             now=None, window_rank=None, light_fn=None, list_fn=None):
+             now=None, window_rank=None, light_fn=None, list_fn=None, lamp_fn=None):
     """Fill free slots with the best in-zone candidates. Real-account
     rules: seat caps, one per coin, margin sized off the CURRENT
     balance, entry fee paid immediately.
@@ -1381,6 +1381,26 @@ def try_open(state: dict, cands: list, live_fn, active=None,
         if str(_l9) == "🔴":
             return False, f"🔴 window for this stream since the stop change: {_x9}"
         return True, (f"{_lt9} · " if _lt9 else "") + f"{_l9} {_x9}"
+
+    def _lamp_of(c9):
+        """🚥 2026-12-11: lamp_fn(stream, symbol, side, fire_ts) -> text is the light and record of the seat's own
+        cell on the list, read as the seat opens (the worker hands tg_roster.demo_lamp). It is stamped on the seat
+        and carried to its close for the page. Display only: it opens and refuses nothing, and a read that fails
+        leaves the seat without one."""
+        if lamp_fn is None:
+            return ""
+        try:
+            return str(lamp_fn(c9.get("src"), c9.get("symbol"), c9.get("side"),
+                               float(c9.get("fired_at") or 0) or _t) or "")[:80]
+        except Exception:
+            return ""
+
+    def _sig_of(c9):
+        """The fire time of the stream the seat opens on (None when the candidate carries none)."""
+        try:
+            return float(c9.get("fired_at") or 0) or None
+        except (TypeError, ValueError):
+            return None
 
     _win = pkt_window4(_t)                      # 🕐 GEN 22.4: the window's leverage, its seat cap, its adds
     _wmax = WINDOW_MAX_NEW.get(_win)
@@ -1662,7 +1682,8 @@ def try_open(state: dict, cands: list, live_fn, active=None,
                "tp1_banked": 0.0, "be_set": False, "peak": live,
                "clock": _ck[1], "adds": [],          # GEN 18 stamps
                "size": _sz[1], "mult": float(_sz[0]), "size_why": _sz[2],   # GEN 19 stamps
-               "light": _lo[1]}                      # 🚦 GEN 23: the window light the seat opened on
+               "light": _lo[1],                      # 🚦 GEN 23: the window light the seat opened on
+               "lamp": _lamp_of(c), "sig_at": _sig_of(c)}   # 🚥 2026-12-11: its list light and its signal time, for the page
         state["balance"] -= fee_in
         state["open"].append(pos)
         held.add(c["symbol"])
@@ -1683,6 +1704,9 @@ def _close_qty(state, p, qty, px, reason) -> dict:
            "pnl": round(pnl - fee, 2), "reason": reason,
            "src": p["src"], "opened_at": p["opened_at"],
            "closed_at": (_CLOSE_TS[0] or time.time())}
+    for _k9 in ("lamp", "sig_at"):        # 🚥 2026-12-11: the light the seat opened on and its signal time (the page)
+        if p.get(_k9):
+            rec[_k9] = p[_k9]
     return rec
 
 

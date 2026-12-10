@@ -2633,6 +2633,13 @@ def _demo_light(src, symbol, side, ts):
     return tg_roster.demo_light(src, symbol, side, ts)
 
 
+def _demo_lamp(src, symbol, side, ts):
+    """🚥 2026-12-11 (user: "on demo trading it should show the emoji with every opened trade … and also add the
+    moji of green red signal"): the light and record of a seat's own cell on the list, stamped on the seat as it
+    opens (demo_account.try_open's lamp_fn) and shown on the Demo page. Display only: it opens and refuses nothing."""
+    return tg_roster.demo_lamp(src, symbol, side, ts)
+
+
 def _demo_list(src, symbol, side, ts):
     """📋 GEN 25 (user 2026-12-10: "can we change the demo seats to the same as we have for telegram"): the green
     list's word on a fire, read by the demo before a seat or an add (demo_account.try_open's list_fn): the same
@@ -2665,7 +2672,7 @@ def _demo_instant(feed):
             _st_i = demo_account.load()
             _rk_i = demo_account.rank_candidates({str(feed.get("src")): [dict(feed)]}, {})
             _op_i, _rt_i = demo_account.try_open(_st_i, _rk_i, binance_client.get_ticker_price,
-                                                 light_fn=_demo_light, list_fn=_demo_list)
+                                                 light_fn=_demo_light, list_fn=_demo_list, lamp_fn=_demo_lamp)
             _ad_i = list(demo_account.STREAM_ADDS)
             demo_account.save(_st_i)
             for _p_i in _op_i:
@@ -7853,7 +7860,7 @@ def cycle() -> None:
             print("  demo window rank error:", _wr_exc, flush=True)
         _dz_opened, _dz_rot = demo_account.try_open(
             _dz, _dz_ranked, _live, active=_dz_active, window_rank=_dz_wrank,
-            light_fn=_demo_light, list_fn=_demo_list)   # 📋 GEN 25: only what is on the Telegram list (🚦 the light rule is off)
+            light_fn=_demo_light, list_fn=_demo_list, lamp_fn=_demo_lamp)   # 📋 GEN 25: only what is on the Telegram list (🚦 the light rule is off)
         for _sa22 in list(demo_account.STREAM_ADDS):
             print(f"[demo] ➕ margin added {_sa22.get('base')} {_sa22.get('side')}: "
                   f"${_sa22.get('margin'):,.0f} at {_sa22.get('px')} ({_sa22.get('why')}); "

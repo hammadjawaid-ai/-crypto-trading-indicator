@@ -1009,6 +1009,43 @@ def demo_roster() -> dict:
     return out
 
 
+# 🎮 2026-12-11 (user: "on demo trading it should show the emoji with every opened trade and closed histroy should
+# also mentione dwhat time it got closed after the signal … and also add the moji of green red signal into it"): the
+# Demo page names a seat's stream as its bell is named on the phone, and a seat carries the light of its own cell on
+# the list, read as the seat opens (demo_lamp, handed to the demo by the worker), so a closed trade shows the light it
+# opened on and never one its own result has since moved. Display only: nothing here opens or refuses a seat.
+DEMO_NAME = {"go_revived": "💎⚡ Conviction revival", "trig_strong": "💥 Strong trigger",
+             "trig_strong_kr": "💥🔮 Strong trigger × Kronos", "elite_star": "⭐ Elite star", "star_go": "⭐ Star GO",
+             "elite_confirm": "💎✅ Confirmed entry", "leg2_prime": "🔥🥇 Second leg × PRIME",
+             "prime_trig": "💥🥇 PRIME × strong trigger", "apex_v2": "🏆 APEX V2",
+             "star_takenow": "⭐✅🔥 Star × take now"}
+
+
+def demo_name(src) -> str:
+    """A demo seat's stream as its bell is named on the phone; the raw key for a stream with no bell of its own."""
+    return DEMO_NAME.get(str(src), str(src or ""))
+
+
+def demo_lamp(src, symbol, side, ts, now: float | None = None) -> str:
+    """'🟢 88% / +0.45R (16)': the light and the record a listed bell prints for this fire, read live: the bell's own
+    closed desk seats of this class and side since the stop rule, in the PKT window of `ts` (every hour for a bell
+    that is on the list for the whole day). '⚪ no trade here yet' for an empty cell; '' for a stream with no bell
+    of its own or on any error, so the caller prints nothing rather than a guess."""
+    try:
+        s, sd = str(src), str(side or "").upper()
+        if sd not in ("LONG", "SHORT"):
+            return ""
+        key = (("apex_v2_short" if sd == "SHORT" else "apex_v2_long") if s == "apex_v2"
+               else "elite_star" if s == "star_go" else DEMO_GREEN.get(s) or DEMO_BELL[s])
+        now = time.time() if now is None else float(now)
+        if _green_rows(key, is_stock(symbol), now) is None:
+            return ""
+        c = green_cell(key, symbol, sd, float(ts), now)
+        return f"{bar_light(c)} {_rec(c) if c else 'no trade here yet'}"      # the light and words of the bell's own line
+    except Exception:
+        return ""
+
+
 def us_session(now: float | None = None) -> str:
     """'🏛 US market OPEN (regular hours)' / '🏛 US market CLOSED · pre-market | after-hours | overnight | weekend |
     holiday'. New York time through zoneinfo; '' when the zone data is missing."""
