@@ -411,7 +411,12 @@ GREEN: dict = {
                         # longs 01–05 and 09–13 and coin shorts 13–17 (all three 🟡). Stock shorts 21–01 holds no
                         # trade: it stays silent and joins at its first 70%+ read. So the bell is on every window
                         # but that one, and each window prints its own light (DAY_AS_WINDOWS).
-                        "trig_kr": ALL_DAY},
+                        # 2026-12-11, 15:40 PKT (user, on the table of what rings with its record and light,
+                        # quoting the three rows "21–01 50% / −0.41R (4, thin) 🔴", "09–13 63% / −0.10R (19) 🟡",
+                        # "13–17 64% / −0.08R (14) 🟡": "remove these three"): stock longs 21–01, coin longs
+                        # 09–13 and coin shorts 13–17 are off the list and silent. Each comes back by itself at
+                        # 70%+ (the 70% rule). Coin longs 01–05 stays: it read 70% / +0.05R (20) that day.
+                        "trig_kr": frozenset({"01–05", "05–09", "09–13", "13–17", "17–21"})},
     ("stock", "SHORT"): {"conv_revival": frozenset({"01–05", "13–17", "21–01"}),
                          "trig_strong": frozenset({"09–13"}),
                          "elite_confirm": frozenset({"09–13", "21–01"}),
@@ -424,7 +429,7 @@ GREEN: dict = {
     # shorts 01–05 and 05–09 (no trade), 17–21 (1 of 2). Told to him: 20 trades in all, every window thin. From 9 Dec
     # until this it rang every hour on both sides ("We should have second leg x prime stream overall").
     ("coin", "LONG"): {"leg2_prime": frozenset({"01–05", "05–09", "17–21", "21–01"}),
-                       "trig_kr": ALL_DAY,          # 💥🔮 2026-12-11: every window, each with its own light ("Ring them yellow")
+                       "trig_kr": frozenset({"01–05", "05–09", "13–17", "17–21", "21–01"}),   # 💥🔮 2026-12-11: 09–13 off on his word ("remove these three"), as above
                        "conv_revival": frozenset({"13–17", "21–01"}),
                        "elite_star": frozenset({"21–01"}),                    # the gated star
                        "prime_trig": frozenset({"21–01", "01–05"}),
@@ -432,7 +437,7 @@ GREEN: dict = {
                        # apex v2 we deploy 01-05, 09-13, 17-21 and 21-01 · longs 21-01 only"): every APEX V2 fire
                        "apex_v2_long": frozenset({"21–01"})},
     ("coin", "SHORT"): {"leg2_prime": frozenset({"09–13", "13–17", "21–01"}),     # 🔥🥇 2026-12-11, as above
-                        "trig_kr": ALL_DAY,   # 💥🔮 2026-12-11, as above
+                        "trig_kr": frozenset({"01–05", "05–09", "09–13", "17–21", "21–01"}),   # 💥🔮 2026-12-11: 13–17 off on his word, as above
                         "prime_trig": frozenset({"01–05", "05–09", "09–13", "21–01"}),
                         "conv_revival": frozenset({"09–13", "21–01"}),
                         "elite_confirm": frozenset({"21–01"}),

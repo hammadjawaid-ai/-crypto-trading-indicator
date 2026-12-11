@@ -149,10 +149,10 @@ check("the side matters: the stock strong trigger short rings 09–13 only", not
       and len(opened({"trig_strong": [sig(STK, "SHORT", t=at(10))]}, at(10))["open"]) == 1)
 st = opened({"trig_strong": [sig(STK, t=at(18))], "trig_strong_kr": [sig(STK, t=at(18))]}, at(18))
 check("the same fire with Kronos agreeing seats where its 💥🔮 bell rings (17–21 is one of its windows; every hour until 11 Dec)", len(st["open"]) == 1 and st["open"][0]["src"] == "trig_strong_kr", (st["open"], st.get("skip_log")))
-check("strong trigger × Kronos seats where its bell rings (11 Dec, \"Ring them yellow\"): every window on coins both sides and stocks longs, stocks shorts all but 21–01",
-      all([len(opened({"trig_strong_kr": [sig(COIN, sd, t=at(h))]}, at(h))["open"]) for h in (2, 6, 10, 14, 18, 22)] == [1, 1, 1, 1, 1, 1] for sd in ("LONG", "SHORT"))
-      and [len(opened({"trig_strong_kr": [sig(STK, t=at(h))]}, at(h))["open"]) for h in (2, 6, 10, 14, 18, 22)] == [1, 1, 1, 1, 1, 1]
-      and [len(opened({"trig_strong_kr": [sig(STK, "SHORT", t=at(h))]}, at(h))["open"]) for h in (2, 6, 10, 14, 18, 22)] == [1, 1, 1, 1, 1, 0])
+check("strong trigger × Kronos seats where its bell rings (11 Dec, after \"remove these three\"): coins longs all but 09–13, coins shorts all but 13–17, stocks all but 21–01 on both sides",
+      [len(opened({"trig_strong_kr": [sig(COIN, t=at(h))]}, at(h))["open"]) for h in (2, 6, 10, 14, 18, 22)] == [1, 1, 0, 1, 1, 1]
+      and [len(opened({"trig_strong_kr": [sig(COIN, "SHORT", t=at(h))]}, at(h))["open"]) for h in (2, 6, 10, 14, 18, 22)] == [1, 1, 1, 0, 1, 1]
+      and all([len(opened({"trig_strong_kr": [sig(STK, sd, t=at(h))]}, at(h))["open"]) for h in (2, 6, 10, 14, 18, 22)] == [1, 1, 1, 1, 1, 0] for sd in ("LONG", "SHORT")))
 # ➕ 2026-12-11 (user: "also these changes to demo seats and demo trading as well"): a window the 70% rule added seats too
 check("star × take-now, not on his list, opens nothing on the demo at any hour", all(opened({"star_takenow": [sig(COIN, sd, t=at(h))]}, at(h))["open"] == []
       for sd in ("LONG", "SHORT") for h in HOUR.values()) and tr.demo_green("star_takenow", COIN, "SHORT", at(10))[0] is False)

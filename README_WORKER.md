@@ -1130,6 +1130,12 @@ trigger x kronos bell for stocks and deploy and also for coins".
   stocks shorts 01–05 / 05–09 / 09–13 / 13–17 / 17–21** (21–01 holds no trade and joins at its first 70%+ read).
   A bell listed in all six windows is a windowed bell (`tg_roster.DAY_AS_WINDOWS`): its card ends with the 🕐 line
   and light of the window it rang in, and the 📋 list prints its six windows each with its own light.
+  **Then, the same afternoon (15:40 PKT), on the table of what rings with its record and light, he quoted three
+  rows and wrote "remove these three":** stock longs 21–01 (50% / −0.41R on 4, 🔴), coin longs 09–13 (63% / −0.10R
+  on 19, 🟡) and coin shorts 13–17 (64% / −0.08R on 14, 🟡) are off the list and silent; each comes back by itself
+  at 70%+ (the 70% rule). **As it stands now: stocks, longs and shorts 01–05 / 05–09 / 09–13 / 13–17 / 17–21 (shorts
+  21–01 joined by the rule that day) · coins, longs 01–05 / 05–09 / 13–17 / 17–21 / 21–01 · coins, shorts 01–05 /
+  05–09 / 09–13 / 17–21 / 21–01.**
 - **Switches**: `TG_TRIG_KR_STOCK` and `TG_TRIG_KR_COIN`, one a class, both on, both on the Bells page.
 - **One bell a fire**: a stock fire that rings as the 💥🔮 bell does not also ring the plain 💥 stock strong trigger
   bell (`_kr_rang`). If the 💥🔮 send fails, the plain bell still goes in its listed windows.

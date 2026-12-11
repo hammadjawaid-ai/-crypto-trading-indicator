@@ -73,13 +73,14 @@ check("coins: second leg × PRIME longs 01–05 / 05–09 / 17–21 / 21–01, s
       rings("leg2_prime", COIN, "LONG") == {"01–05", "05–09", "17–21", "21–01"} and rings("leg2_prime", COIN, "SHORT") == {"09–13", "13–17", "21–01"})
 # 💥🔮 2026-12-11 (user: "also for strong trigger x karnos as per the time stamps and win rates above 70% that goes to the
 # telegram bells only … for stocks and coins both even if its thin"): its windows at 70%+ won on the 9 Dec ledger
-# an hour later, asked whether the four windows under 70% stay silent, he answered: "Ring them yellow"
-check("strong trigger × Kronos (11 Dec, \"Ring them yellow\"): every window on stocks longs and on coins both sides; stocks shorts all but 21–01 (no trade yet)",
-      rings("trig_kr", STK, "LONG") == ALL == rings("trig_kr", COIN, "LONG") == rings("trig_kr", COIN, "SHORT")
-      and rings("trig_kr", STK, "SHORT") == {"01–05", "05–09", "09–13", "13–17", "17–21"})
-check("65 listed windows; a bell on all six windows is a windowed bell (each window prints its own light)", sum(len(w) for d in tr.GREEN.values() for w in d.values()) == 65
-      and {cs for cs, d in tr.GREEN.items() for k, w in d.items() if w == tr.ALL_DAY} == {("stock", "LONG"), ("coin", "LONG"), ("coin", "SHORT")}
-      and tr.DAY_AS_WINDOWS is True and tr._whole_day(tr.ALL_DAY) is False, str(sum(len(w) for d in tr.GREEN.values() for w in d.values())))
+# an hour later, asked whether the four windows under 70% stay silent, he answered: "Ring them yellow"; then, on the
+# table of what rings (stock longs 21–01 50% 🔴, coin longs 09–13 63% 🟡, coin shorts 13–17 64% 🟡): "remove these three"
+check("strong trigger × Kronos (11 Dec, after \"remove these three\"): stocks 01–05 to 17–21 on both sides, coins longs all but 09–13, coins shorts all but 13–17",
+      rings("trig_kr", STK, "LONG") == {"01–05", "05–09", "09–13", "13–17", "17–21"} == rings("trig_kr", STK, "SHORT")
+      and rings("trig_kr", COIN, "LONG") == {"01–05", "05–09", "13–17", "17–21", "21–01"} and rings("trig_kr", COIN, "SHORT") == {"01–05", "05–09", "09–13", "17–21", "21–01"})
+check("62 listed windows; no bell is on all six now, and one that is would be a windowed bell (each window prints its own light)", sum(len(w) for d in tr.GREEN.values() for w in d.values()) == 62
+      and not [k for d in tr.GREEN.values() for k, w in d.items() if w == tr.ALL_DAY] and tr.DAY_AS_WINDOWS is True and tr._whole_day(tr.ALL_DAY) is False,
+      str(sum(len(w) for d in tr.GREEN.values() for w in d.values())))
 check("coins, longs: conviction revival 13–17 / 21–01", rings("conv_revival", COIN, "LONG") == {"13–17", "21–01"})
 check("coins, longs: star 21–01 only", rings("elite_star", COIN, "LONG") == {"21–01"})
 check("coins, longs: PRIME × strong trigger 21–01 / 01–05", rings("prime_trig", COIN, "LONG") == {"21–01", "01–05"})
@@ -428,7 +429,7 @@ check("on his list and not over the bar: the two confirmed entry cells of sectio
       and [u[1][2] for u in under] == [2, 4] and under[0][1][0] == 50.0 and under[1][1][0] == 75.0 and under[1][1][1] < 0, under)
 check("not on his list, over the bar with 10+ trades: the APEX V2 short window", [(e[0], round(e[1][0]), e[1][2]) for e in extra] == [("coin shorts · APEX V2 · 13–17", 83, 12)], extra)
 check("over the bar on under 10 trades is counted, not named (since 11 Dec also the second leg × PRIME long of 09–13, off its list)", thin == 2, thin)
-check("listed windows with no closed trade are counted (65 listed cells, 6 with trades)", empty == 59, empty)
+check("listed windows with no closed trade are counted (62 listed cells, 6 with trades)", empty == 56, empty)
 msg = tr.green_check(CN)
 ML = msg.split("\n")
 check("the message: header with the day, the bar, the two parts, the dip line, the last line",
@@ -436,7 +437,7 @@ check("the message: header with the day, the bar, the two parts, the dip line, t
       and "⚠️ *On your list, now under the bar* (2)" in ML
       and f"• stock longs · confirmed entry · 21–01: 50% · {under[0][1][1]:+.2f}R · 2 (few)" in ML
       and f"• stock shorts · confirmed entry · 21–01: 75% · {under[1][1][1]:+.2f}R · 4 (few)" in ML
-      and "listed with no closed trade yet: 59" in ML
+      and "listed with no closed trade yet: 56" in ML
       and "🟢 *Not on your list, now at 70%+* with 10 or more trades (1)" in ML and "• coin shorts · APEX V2 · 13–17: 83% · +0.67R · 12" in ML
       and "at 70%+ on under 10 trades: 2 more windows, left out as too few to read" in ML
       and "dip entries (they ring under a revival that rang): stock longs 🟡 67% · +0.33R · 6 (few) · stock shorts 🔴 33% · -0.33R · 3 (few)" in ML
@@ -499,8 +500,8 @@ check("two messages, stocks then coins, each one Telegram message with balanced 
 check("the head: what the numbers are, the lights on his bar, and how many ringing windows are thin, before any row",
       all(x.split("\n")[1] == "what rings now, with its record since 17 Nov (the stop change): win % / average R (closed trades)"
           and x.split("\n")[2] == "🟢 70%+ with the average above zero · 🟡 60–70% or a losing average · 🔴 under 60% · ⚪ no trade yet" for x in LP)
-      and re.fullmatch(r"⚠️ \d+ of 28 ringing windows hold under 10 trades \(thin\): too few to trust yet", LP[0].split("\n")[3])
-      and re.fullmatch(r"⚠️ \d+ of 37 ringing windows hold under 10 trades \(thin\): too few to trust yet", LP[1].split("\n")[3]),
+      and re.fullmatch(r"⚠️ \d+ of 27 ringing windows hold under 10 trades \(thin\): too few to trust yet", LP[0].split("\n")[3])
+      and re.fullmatch(r"⚠️ \d+ of 35 ringing windows hold under 10 trades \(thin\): too few to trust yet", LP[1].split("\n")[3]),
       LP[0].split("\n")[:4] + LP[1].split("\n")[3:4])
 
 
@@ -534,7 +535,7 @@ for (cls, sd), d in tr.GREEN.items():
         if rows != want or not okh:
             bad.append((cls, sd, key, head, rows, want))
 check("every bell on the list sits under its class and side with exactly its ringing windows, each the bell's own cell with its light, then its whole day for reference",
-      not bad and n_win == 65 and sum(len(re.findall(r"(?m)^• \d\d–\d\d: ", x)) for x in LP) == 65, bad[:2])
+      not bad and n_win == 62 and sum(len(re.findall(r"(?m)^• \d\d–\d\d: ", x)) for x in LP) == 62, bad[:2])
 check("a listed window with no closed trade says so with ⚪; the whole day row is the side's record (section 10's APEX V2 seats)",
       stream_rows(LP[1], "coin", "SHORT", "apex_v2_short") == ("🏆 *APEX V2* · rings 01–05, 09–13, 17–21, 21–01",
                                                                  ["• 01–05: ⚪ no trade yet", "• 09–13: ⚪ no trade yet", "• 17–21: ⚪ no trade yet", "• 21–01: ⚪ no trade yet",
@@ -626,9 +627,9 @@ check("cycle() looks once a cycle, right after the weekly check", W.count("_gree
       and W.index("_green_weekly(time.time())") < W.index("_green_list_once(time.time())") < W.index("# 🎮 GEN 16 POOLS (user 2026-09-14"))
 
 print("12. 💥🔮 the strong trigger × Kronos bell (user 2026-12-09: 'add strong trigger x kronos bell for stocks and deploy and also for coins')")
-check("on the list on both classes and both sides: every window but stock shorts 21–01 (11 Dec, \"Ring them yellow\"; its 70% windows for an hour before that)",
-      tr.GREEN[("stock", "LONG")]["trig_kr"] == tr.GREEN[("coin", "LONG")]["trig_kr"] == tr.GREEN[("coin", "SHORT")]["trig_kr"] == tr.ALL_DAY
-      and tr.GREEN[("stock", "SHORT")]["trig_kr"] == {"01–05", "05–09", "09–13", "13–17", "17–21"})
+check("on the list on both classes and both sides, five windows each (11 Dec: its 70% windows, then \"Ring them yellow\", then \"remove these three\")",
+      tr.GREEN[("stock", "LONG")]["trig_kr"] == tr.GREEN[("stock", "SHORT")]["trig_kr"] == {"01–05", "05–09", "09–13", "13–17", "17–21"}
+      and tr.GREEN[("coin", "LONG")]["trig_kr"] == {"01–05", "05–09", "13–17", "17–21", "21–01"} and tr.GREEN[("coin", "SHORT")]["trig_kr"] == {"01–05", "05–09", "09–13", "17–21", "21–01"})
 check("a bell of its own: label, TP1 ping, its own desk tier on both classes",
       tr.LABEL["trig_kr"] == "💥🔮 STRONG TRIGGER × KRONOS" and "trig_kr" in tr.TP1_PING and tr.BELL_TIER["trig_kr"] == "trig_strong_kr"
       and tr.STOCK_TIER["trig_kr"] == "trig_strong_kr" and tr.class_ok("trig_kr", STK) and tr.class_ok("trig_kr", COIN))
@@ -657,9 +658,9 @@ con.execute("INSERT INTO shadow_trades (tier, symbol, side, entry, stop, opened_
 con.commit()
 con.close()
 tr._BELL_CACHE.clear(); tr._STOCK_CACHE.clear(); tr._CONV_CACHE.clear()
-check("its record is its own desk tier by class and side, since the stop change, with its own window line and light, on all six windows too",
+check("its record is its own desk tier by class and side, since the stop change, with its own window line and light; a window off the list says so by the missing words",
       tr.record_block("trig_kr", STK, "LONG", NOW) == "⏩ after the stop change (17 Nov): 🟢 longs 75% / +0.23R (4, thin)\n🕐 05–09 PKT · on your list: 🟢 75% / +0.23R (4, thin)"
-      and tr.record_block("trig_kr", STK, "LONG", at(9, 22)) == "⏩ after the stop change (17 Nov): 🟢 longs 75% / +0.23R (4, thin)\n🕐 21–01 PKT · on your list: ⚪ no trade here yet"
+      and tr.record_block("trig_kr", STK, "LONG", at(9, 22)) == "⏩ after the stop change (17 Nov): 🟢 longs 75% / +0.23R (4, thin)\n🕐 21–01 PKT: ⚪ no trade here yet"
       and tr.record_block("trig_kr", STK, "SHORT", at(9, 22)).split("\n")[-1] == "🕐 21–01 PKT: ⚪ no trade here yet" and "rings every hour" not in tr.record_block("trig_kr", COIN, "LONG", NOW),
       tr.record_block("trig_kr", STK, "LONG", at(9, 22)))
 check("a coin: the before line when something closed before the change, each line with its light",
@@ -687,28 +688,34 @@ check("the record and the demo feed are as before: the seat opens whenever Krono
 d12 = ts.code_defaults()
 check("the two switches are on the Bells page with the bell's own desk tier", d12.get("TG_TRIG_KR_STOCK") is True and d12.get("TG_TRIG_KR_COIN") is True
       and {("TG_TRIG_KR_STOCK", "trig_strong_kr"), ("TG_TRIG_KR_COIN", "trig_strong_kr")} <= {(r[0], r[2]) for r in ts.REGISTRY})
-check("the page's banner names it with its windows", "<b>Strong trigger × Kronos</b>" in P and "stocks, longs every hour" in P
-      and "stocks, shorts 01–05, 05–09, 09–13, 13–17, 17–21 · coins, longs and shorts every hour" in P and "Each window prints its own light" in P)
+check("the page's banner names it with its windows", "<b>Strong trigger × Kronos</b>" in P and "stocks, longs and shorts 01–05, 05–09, 09–13, 13–17, 17–21" in P
+      and "coins, longs 01–05, 05–09, 13–17, 17–21, 21–01 · coins, shorts 01–05, 05–09, 09–13, 17–21, 21–01. Each window prints its own light." in P and "every hour. Each" not in P)
 check("the 📋 list and the Monday check carry it", all("trig_kr" in tr.LIST_ORDER[c] and "trig_kr" in tr.CHECK_BELLS[c] for c in ("stock", "coin"))
       and tr.LIST_NAME["trig_kr"] == "💥🔮 *Strong trigger × Kronos*" and tr.CHECK_NAME["trig_kr"] == "strong trigger × Kronos")
 LP12 = tr.green_list_card(NOW)
-check("the list message shows it under each class and side, every listed window with its own record and light (a bell on all six says 'every hour' and still prints the six)",
-      len(LP12) == 2
-      and stream_rows(LP12[0], "stock", "LONG", "trig_kr") == ("💥🔮 *Strong trigger × Kronos* · rings every hour",
-                                                              ["• 01–05: ⚪ no trade yet", "• 05–09: 🟢 75% / +0.23R (4, thin)", "• 09–13: ⚪ no trade yet", "• 13–17: ⚪ no trade yet",
-                                                               "• 17–21: ⚪ no trade yet", "• 21–01: ⚪ no trade yet", "• all 24h, for reference: 🟢 75% / +0.23R (4, thin)"])
-      and stream_rows(LP12[0], "stock", "SHORT", "trig_kr")[0] == "💥🔮 *Strong trigger × Kronos* · rings 01–05, 05–09, 09–13, 13–17, 17–21"
-      and stream_rows(LP12[1], "coin", "LONG", "trig_kr")[0] == "💥🔮 *Strong trigger × Kronos* · rings every hour" and len(stream_rows(LP12[1], "coin", "LONG", "trig_kr")[1]) == 7
-      and stream_rows(LP12[1], "coin", "SHORT", "trig_kr") == ("💥🔮 *Strong trigger × Kronos* · rings every hour",
-                                                               ["• 01–05: ⚪ no trade yet", "• 05–09: ⚪ no trade yet", "• 09–13: 🟢 100% / +1.00R (1, thin)", "• 13–17: ⚪ no trade yet",
-                                                                "• 17–21: ⚪ no trade yet", "• 21–01: 🟢 100% / +1.00R (1, thin)", "• all 24h, for reference: 🟢 100% / +1.00R (2, thin)"])
-      and not any("• all 24h: " in x for x in LP12), stream_rows(LP12[0], "stock", "LONG", "trig_kr"))
+check("the list message shows it under each class and side, every listed window with its own record and light",
+      len(LP12) == 2 and LP12[0].count("💥🔮 *Strong trigger × Kronos* · rings 01–05, 05–09, 09–13, 13–17, 17–21\n") == 2
+      and stream_rows(LP12[0], "stock", "LONG", "trig_kr")[1] == ["• 01–05: ⚪ no trade yet", "• 05–09: 🟢 75% / +0.23R (4, thin)", "• 09–13: ⚪ no trade yet",
+                                                                  "• 13–17: ⚪ no trade yet", "• 17–21: ⚪ no trade yet", "• all 24h, for reference: 🟢 75% / +0.23R (4, thin)"]
+      and stream_rows(LP12[1], "coin", "LONG", "trig_kr")[0] == "💥🔮 *Strong trigger × Kronos* · rings 01–05, 05–09, 13–17, 17–21, 21–01" and len(stream_rows(LP12[1], "coin", "LONG", "trig_kr")[1]) == 6
+      and stream_rows(LP12[1], "coin", "SHORT", "trig_kr") == ("💥🔮 *Strong trigger × Kronos* · rings 01–05, 05–09, 09–13, 17–21, 21–01",
+                                                               ["• 01–05: ⚪ no trade yet", "• 05–09: ⚪ no trade yet", "• 09–13: 🟢 100% / +1.00R (1, thin)", "• 17–21: ⚪ no trade yet",
+                                                                "• 21–01: 🟢 100% / +1.00R (1, thin)", "• all 24h, for reference: 🟢 100% / +1.00R (2, thin)"])
+      and not any("rings every hour" in x or "• all 24h: " in x for x in LP12), stream_rows(LP12[1], "coin", "SHORT", "trig_kr"))
+_keep_kr = tr.GREEN[("coin", "SHORT")]["trig_kr"]
+tr.GREEN[("coin", "SHORT")]["trig_kr"] = tr.ALL_DAY
+check("a bell listed in all six windows is a windowed bell: 'rings every hour' on the 📋 list with its six windows each with its own light, the 🕐 line on its card",
+      stream_rows(tr.green_list_card(NOW)[1], "coin", "SHORT", "trig_kr") == ("💥🔮 *Strong trigger × Kronos* · rings every hour",
+          ["• 01–05: ⚪ no trade yet", "• 05–09: ⚪ no trade yet", "• 09–13: 🟢 100% / +1.00R (1, thin)", "• 13–17: ⚪ no trade yet", "• 17–21: ⚪ no trade yet",
+           "• 21–01: 🟢 100% / +1.00R (1, thin)", "• all 24h, for reference: 🟢 100% / +1.00R (2, thin)"])
+      and tr.record_block("trig_kr", COIN, "SHORT", at(9, 14)).split("\n")[-1] == "🕐 13–17 PKT · on your list: ⚪ no trade here yet", tr.record_block("trig_kr", COIN, "SHORT", at(9, 14)))
 tr.DAY_AS_WINDOWS = False
 check("DAY_AS_WINDOWS off: a bell on all six windows prints the 9–10 Dec whole-day line again (card and list)",
-      tr.record_block("trig_kr", COIN, "LONG", NOW) == "⏩ after the stop change (17 Nov): ⚪ longs no closes yet · rings every hour, on your list"
+      tr.record_block("trig_kr", COIN, "SHORT", NOW) == "⏪ before the stop change: 🔴 shorts 0% / -1.00R (1, thin)\n⏩ after the stop change (17 Nov): 🟢 shorts 100% / +1.00R (2, thin) · rings every hour, on your list"
       and stream_rows(tr.green_list_card(NOW)[1], "coin", "SHORT", "trig_kr") == ("💥🔮 *Strong trigger × Kronos* · rings every hour", ["• all 24h: 🟢 100% / +1.00R (2, thin)"]),
-      tr.record_block("trig_kr", COIN, "LONG", NOW))
+      tr.record_block("trig_kr", COIN, "SHORT", NOW))
 tr.DAY_AS_WINDOWS = True
+tr.GREEN[("coin", "SHORT")]["trig_kr"] = _keep_kr
 rows12 = lambda parts: sorted(x for p_ in parts for x in p_.split("\n") if x.startswith("• "))
 _keep_max = tr.LIST_MAX
 tr.LIST_MAX = 600

@@ -73,9 +73,9 @@ REGISTRY = [
     # 💥🔮 2026-12-09 night (user: "add strong trigger x kronos bell for stocks and deploy and also for coins"): the
     # strong trigger whose Kronos read points the same way, one switch a class, the whole day on the green list
     ("TG_TRIG_KR_STOCK", "🏦 💥🔮 STRONG TRIGGER × KRONOS · stocks", "trig_strong_kr",
-     "a bell since 9 Dec on his word · longs every hour, shorts 01–05 to 17–21 (11 Dec), each window with its own light · a fire that rings here does not also ring the plain stock strong trigger bell"),
+     "a bell since 9 Dec on his word · longs and shorts 01–05 to 17–21 (11 Dec), each window with its own light · a fire that rings here does not also ring the plain stock strong trigger bell"),
     ("TG_TRIG_KR_COIN", "🪙 💥🔮 STRONG TRIGGER × KRONOS · coins", "trig_strong_kr",
-     "a bell since 9 Dec on his word · every hour, both sides, each window with its own light (11 Dec) · about ten fires a day"),
+     "a bell since 9 Dec on his word · longs all but 09–13, shorts all but 13–17 (11 Dec), each window with its own light · about ten fires a day"),
 ]
 FLAGS = [r[0] for r in REGISTRY if r[0]]
 # bells with no switch: what the code does with them today (True rings, False silent on the phone)
