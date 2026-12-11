@@ -372,13 +372,20 @@ GREEN: dict = {
                         "elite_star": frozenset({"21–01", "09–13"}),
                         "elite_confirm": frozenset({"09–13", "13–17", "21–01"}),
                         # 💥🔮 the night of 9 Dec (user: "add strong trigger x kronos bell for stocks and deploy and
-                        # also for coins"): the strong trigger with Kronos agreeing, the whole day, both sides, both
-                        # classes (he named no windows; the record he saw was the whole stream)
-                        "trig_kr": ALL_DAY},
+                        # also for coins"): the strong trigger with Kronos agreeing, every hour until 11 Dec.
+                        # 2026-12-11 (user: "also for strong trigger x karnos as per the time stamps and win rates
+                        # above 70% that goes to the telegram bells only. so do those changes as well for stocks
+                        # and coins both even if its thin"): its windows at 70% or more won since 17 Nov on the
+                        # 9 Dec ledger, marked to him in chat first, in all four blocks. Silent from here: stock
+                        # longs 21–01 (50% on 4), stock shorts 21–01 (no trade), coin longs 01–05 (67% on 18) and
+                        # 09–13 (63% on 19), coin shorts 13–17 (64% on 14). Coin shorts 17–21 is on by its win
+                        # rate (73% on 15) with a losing average (−0.06R): its light is 🟡. A silent window comes
+                        # back by itself at 70%+ (the 70% rule below).
+                        "trig_kr": frozenset({"01–05", "05–09", "09–13", "13–17", "17–21"})},
     ("stock", "SHORT"): {"conv_revival": frozenset({"01–05", "13–17", "21–01"}),
                          "trig_strong": frozenset({"09–13"}),
                          "elite_confirm": frozenset({"09–13", "21–01"}),
-                         "trig_kr": ALL_DAY},
+                         "trig_kr": frozenset({"01–05", "05–09", "09–13", "13–17", "17–21"})},
     # 🔥🥇 2026-12-11 (user, on the table of second leg × PRIME by PKT window since 17 Nov: "just deploy even if thin
     # only the ones for second leg x prime for the time staps that are 70% and above after 17th number first mark me
     # here and then we take these time stamps to telegram accordingly for second leg x prime"): the bell rings in the
@@ -387,7 +394,7 @@ GREEN: dict = {
     # shorts 01–05 and 05–09 (no trade), 17–21 (1 of 2). Told to him: 20 trades in all, every window thin. From 9 Dec
     # until this it rang every hour on both sides ("We should have second leg x prime stream overall").
     ("coin", "LONG"): {"leg2_prime": frozenset({"01–05", "05–09", "17–21", "21–01"}),
-                       "trig_kr": ALL_DAY,
+                       "trig_kr": frozenset({"05–09", "13–17", "17–21", "21–01"}),          # 💥🔮 2026-12-11, as above
                        "conv_revival": frozenset({"13–17", "21–01"}),
                        "elite_star": frozenset({"21–01"}),                    # the gated star
                        "prime_trig": frozenset({"21–01", "01–05"}),
@@ -395,7 +402,7 @@ GREEN: dict = {
                        # apex v2 we deploy 01-05, 09-13, 17-21 and 21-01 · longs 21-01 only"): every APEX V2 fire
                        "apex_v2_long": frozenset({"21–01"})},
     ("coin", "SHORT"): {"leg2_prime": frozenset({"09–13", "13–17", "21–01"}),     # 🔥🥇 2026-12-11, as above
-                        "trig_kr": ALL_DAY,
+                        "trig_kr": frozenset({"01–05", "05–09", "09–13", "17–21", "21–01"}),   # 💥🔮 2026-12-11, as above
                         "prime_trig": frozenset({"01–05", "05–09", "09–13", "21–01"}),
                         "conv_revival": frozenset({"09–13", "21–01"}),
                         "elite_confirm": frozenset({"21–01"}),
@@ -404,6 +411,30 @@ GREEN: dict = {
 }
 GREEN_LIVE = frozenset()                     # a bell whose own live cell decides (the dip bell, 9 Dec morning only)
 GREEN_FOLLOW = {"revival_dip": "conv_revival"}   # stocks: rings when the bell it follows rang on the phone
+# ───────── ➕ THE 70% RULE: A SILENT WINDOW JOINS THE LIST BY ITSELF (user 2026-12-11) ─────────
+# His words: "as per the percentages changes for the percentages as the time progress and no trade time stamps improve
+# and have the percentage 70% that should automatically to be listed on the telegram this applies to all streams, it
+# should automatically to be added to the telegram when timestamps performs good", and on the question whether a
+# window also goes silent by itself under 70%: "no it should go silent just the emoji changed to yellow that is now.
+# Deploy, 1. if the silent time stamps and no trade increases 70% and above it should be added to the telegram 2. it
+# should have yellow if it falls under 70% this for every stream" (read as: it does NOT go silent, its light shows it).
+#   · every bell the Monday check walks (CHECK_BELLS), each class, side and PKT window: a window that is not on the
+#     list keeps its desk seat and its record while silent, so its cell fills by itself. Once its own record since the
+#     stop rule reads GREEN_BAR or more won, on ANY number of trades ("even if its thin"), it joins: green_auto_scan
+#     finds it, the worker writes one row to the signals stream AUTO_STREAM and sends one ➕ message, and from then on
+#     green_windows / green_ok count it as listed. The win rate alone decides, as he worded it; the average R is on
+#     the light.
+#   · nothing leaves by itself: a window that joined, or one he listed, keeps ringing under 70% and its 🕐 line shows
+#     🟡 (60–70%, or 70%+ on a losing average) or 🔴 (under 60%), the lights the bells already print. Off the list
+#     only on his word (delete its AUTO_STREAM row, or take it off GREEN).
+#   · told to him before the build: walked forward, fires taken while their window was already green with 10+ closes
+#     ran 64% / −0.04R (476) against 66% / +0.05R (2,055) for every fire; a window with one trade joins on one win;
+#     and add-only means the list only grows. AUTO_ADD = False puts the list back to GREEN alone.
+AUTO_ADD = True
+AUTO_STREAM = "green_auto"          # signals stream: one row per window that joined; tier = "class|SIDE|bell|window"
+AUTO_TOLD = "green_auto_told"       # signals stream: one row per ➕ message that reached the phone (the worker's mark)
+AUTO_TTL = 120.0
+_AUTO_CACHE: dict = {}
 _CONV_CACHE: dict = {}
 
 
@@ -469,9 +500,113 @@ def _green_rows(key, stock: bool, now: float):
     return [(s, o, r) for s, o, r in rows if o >= RULE_SINCE_TS]
 
 
-def green_windows(key, symbol, side):
-    """The PKT windows this bell rings in for this class and side (a frozenset, empty when it is not on the list)."""
+def green_added() -> dict:
+    """➕ {(class, SIDE, bell key, window): (joined at, its record then)}: the windows the 70% rule has added, read
+    from the ledger (signals stream AUTO_STREAM), cached AUTO_TTL on the wall clock. The first row of a window is the
+    one that counts. {} when AUTO_ADD is off; the last good read on an error."""
+    if not AUTO_ADD:
+        return {}
+    t = time.time()
+    c = _AUTO_CACHE.get("rows")
+    if c is not None and 0 <= t - c[0] < AUTO_TTL:
+        return c[1]
+    out = c[1] if c is not None else {}
+    try:
+        import worker_store as _ws
+        con = _ws._open()
+        try:
+            got: dict = {}
+            for ts, tier, extra in con.execute("SELECT ts, tier, extra FROM signals WHERE stream=? ORDER BY id", (AUTO_STREAM,)):
+                p = str(tier or "").split("|")
+                if len(p) != 4 or p[0] not in ("stock", "coin") or p[1] not in ("LONG", "SHORT") or p[3] not in WINDOWS:
+                    continue
+                rec = ""
+                try:
+                    rec = str((json.loads(extra or "{}") or {}).get("rec") or "")
+                except Exception:
+                    pass
+                got.setdefault((p[0], p[1], p[2], p[3]), (float(ts or 0.0), rec))
+            out = got
+        finally:
+            con.close()
+    except Exception:
+        pass
+    _AUTO_CACHE["rows"] = (t, out)
+    return out
+
+
+def _added_windows(cls: str, sd: str, key: str) -> frozenset:
+    """The windows the 70% rule added for this class, side and bell (empty when none, or AUTO_ADD off)."""
+    if not AUTO_ADD:
+        return frozenset()
+    return frozenset(w for (c, s_, k, w) in green_added() if c == cls and s_ == sd and k == key)
+
+
+def green_own(key, symbol, side):
+    """The PKT windows HE listed for this bell, class and side (GREEN alone, without the windows that joined)."""
     return GREEN.get(("stock" if is_stock(symbol) else "coin", str(side or "").upper()), {}).get(str(key or ""), frozenset())
+
+
+def green_windows(key, symbol, side):
+    """The PKT windows this bell rings in for this class and side (a frozenset, empty when it rings nowhere): the
+    windows he listed and, since 2026-12-11, the windows the 70% rule added (green_added)."""
+    cls, sd, k = ("stock" if is_stock(symbol) else "coin"), str(side or "").upper(), str(key or "")
+    wins = GREEN.get((cls, sd), {}).get(k, frozenset())
+    add = _added_windows(cls, sd, k)
+    return (wins | add) if add else wins
+
+
+def green_auto_scan(now: float | None = None) -> list:
+    """➕ -> [(class, SIDE, bell key, window, cell)]: every silent window (not listed, not joined yet) of the bells
+    the Monday check walks whose own record since the stop rule now reads GREEN_BAR or more won, on any number of
+    trades. The win rate is read as a bell prints it (_shown). [] when AUTO_ADD is off. Never raises."""
+    out = []
+    try:
+        if not AUTO_ADD:
+            return out
+        now = time.time() if now is None else float(now)
+        have = green_added()
+        for cls in ("stock", "coin"):
+            for sd in ("LONG", "SHORT"):
+                listed = GREEN.get((cls, sd), {})
+                for name in CHECK_BELLS[cls]:
+                    key = ("apex_v2_short" if sd == "SHORT" else "apex_v2_long") if name == "apex_v2" else name
+                    rows = _green_rows(key, cls == "stock", now)
+                    if not rows:
+                        continue
+                    wins = listed.get(key, frozenset())
+                    for w in WINDOWS:
+                        if w in wins or (cls, sd, key, w) in have:
+                            continue
+                        c = _cell(r for s_, o, r in rows if s_ == sd and tg_cells.window_of(o) == w)
+                        if c and _shown(c)[0] >= GREEN_BAR:
+                            out.append((cls, sd, key, w, c))
+    except Exception:
+        return []
+    return out
+
+
+def green_auto_label(cls, sd, key, w) -> str:
+    """'coin shorts · conviction revival · 05–09', as the Monday check names a window."""
+    name = "apex_v2" if str(key).startswith("apex_v2") else str(key)
+    return (f"{cls} {str(sd).lower()}s · " + ("gated star" if (name == "elite_star" and cls == "coin") else CHECK_NAME.get(name, name))
+            + f" · {w}")
+
+
+def green_auto_card(items, now: float | None = None) -> str:
+    """➕ One Telegram message for the windows that just joined: items = [(class, SIDE, bell key, window, record
+    text)], the record as it read when the window joined (its light first)."""
+    now = time.time() if now is None else float(now)
+    items = list(items)
+    bar = f"{GREEN_BAR:.0f}%"
+    lines = [f"➕ *ADDED TO YOUR GREEN LIST* · {time.strftime('%a %d %b', time.gmtime(now + 5 * 3600))} · {_hm(now)} PKT",
+             f"silent windows that now read {bar}+ won since {RULE_SINCE_LABEL}: their bells ring from here"]
+    for cls, sd, key, w, rec in items[:CHECK_MAX_LINES]:
+        lines.append(f"• {green_auto_label(cls, sd, key, w)}: {rec}")
+    if len(items) > CHECK_MAX_LINES:
+        lines.append(f"… and {len(items) - CHECK_MAX_LINES} more (the 📋 list shows every one)")
+    lines.append(f"A window stays on once it joins. Under {bar} it keeps ringing and its light shows it.")
+    return "\n".join(lines)
 
 
 def green_cell(key, symbol, side, ts: float, now: float | None = None):
@@ -545,6 +680,8 @@ def green_ok(key, symbol, side, now: float | None = None, rang=None):
         return False, f"{k} is not on the green list for {who}"
     if win not in wins:
         return False, f"{k} {who}: {win} PKT is not on the green list"
+    if win not in green_own(k, symbol, sd):      # ➕ 2026-12-11: a window the 70% rule added
+        return True, f"{k} {who} {win} PKT is on the green list (➕ joined at {GREEN_BAR:.0f}%+)"
     return True, f"{k} {who} {win} PKT is on the green list"
 
 
@@ -639,8 +776,8 @@ def record_block(key, symbol, side, now: float | None = None, window_ts: float |
                    + (" · rings every hour, on your list" if wins == ALL_DAY else ""))
         if wins != ALL_DAY:
             wc = _cell(r for o, r in mine if o >= RULE_SINCE_TS and tg_cells.window_of(o) == win)
-            out.append(f"🕐 {win} PKT" + (" · on your list" if win in wins else "") + f": {bar_light(wc)} "
-                       + (_rec(wc) if wc else "no trade here yet"))
+            out.append(f"🕐 {win} PKT" + ((" · on your list" + ("" if win in green_own(k, symbol, sd) else " ➕")) if win in wins else "")
+                       + f": {bar_light(wc)} " + (_rec(wc) if wc else "no trade here yet"))
         return "\n".join(out)
     except Exception:
         return ""
@@ -738,7 +875,7 @@ def green_check_cells(now: float | None = None):
                 if rows is None:
                     continue
                 mine = [(o, r) for s, o, r in rows if s == sd]
-                wins = listed.get(key, frozenset())
+                wins = listed.get(key, frozenset()) | _added_windows(cls, sd, key)      # ➕ joined windows are listed
                 who = f"{cls} {sd.lower()}s · " + ("gated star" if (name == "elite_star" and cls == "coin") else CHECK_NAME[name])
                 if wins == ALL_DAY:
                     c = _cell(r for _, r in mine)
@@ -804,7 +941,8 @@ def green_check(now: float | None = None) -> str:
         lines += ["", "dip entries (they ring under a revival that rang): " + " · ".join(dips)]
     except Exception:
         pass
-    lines += ["", "Nothing moves on or off the list by itself: it changes only on your word."]
+    lines += ["", (f"A silent window joins your list by itself once it reads {bar}+ won (➕). Nothing leaves it without your word."
+                   if AUTO_ADD else "Nothing moves on or off the list by itself: it changes only on your word.")]
     return "\n".join(lines)
 
 
@@ -817,11 +955,13 @@ def green_check(now: float | None = None) -> str:
 # restart sends nothing. Not under the weekly check: he chose "now only" (agent_worker.GREEN_LIST_WEEKLY).
 LIST_STREAM = "green_list"             # signals stream: one row per list sent (tier = green_list_tag())
 LIST_ORDER = {"stock": ("conv_revival", "trig_strong", "trig_kr", "elite_star", "elite_confirm"),
-              "coin": ("leg2_prime", "trig_kr", "conv_revival", "elite_star", "elite_confirm", "prime_trig", "apex_v2_short", "apex_v2_long")}
+              "coin": ("leg2_prime", "trig_kr", "conv_revival", "elite_star", "elite_confirm", "prime_trig", "apex_v2_short", "apex_v2_long",
+                       "star_takenow")}      # star × take-now: not on his list, shown only if the 70% rule adds a window
 LIST_NAME = {"conv_revival": "💎⚡ *Conviction revival*", "trig_strong": "💥 *Strong trigger*", "elite_star": "⭐ *Elite star*",
              "trig_kr": "💥🔮 *Strong trigger × Kronos*",
              "elite_confirm": "💎✅ *Confirmed entry*", "prime_trig": "💥🥇 *PRIME × strong trigger*",
-             "leg2_prime": "🔥🥇 *Second leg × PRIME*", "apex_v2_short": "🏆 *APEX V2*", "apex_v2_long": "🏆 *APEX V2*"}
+             "leg2_prime": "🔥🥇 *Second leg × PRIME*", "apex_v2_short": "🏆 *APEX V2*", "apex_v2_long": "🏆 *APEX V2*",
+             "star_takenow": "⭐✅🔥 *Star × take now*"}
 
 
 def green_list_tag() -> str:
@@ -829,7 +969,7 @@ def green_list_tag() -> str:
     tag on every run, so the worker can tell 'this list was already sent' across restarts."""
     import hashlib
     body = repr(sorted((c, s, k, tuple(w for w in WINDOWS if w in ws)) for (c, s), d in GREEN.items() for k, ws in d.items()))
-    body += f"|{GREEN_BAR:g}|{sorted(GREEN_FOLLOW.items())}"
+    body += f"|{GREEN_BAR:g}|{sorted(GREEN_FOLLOW.items())}" + ("|auto70" if AUTO_ADD else "")
     return hashlib.sha1(body.encode("utf-8")).hexdigest()[:10]
 
 
@@ -846,12 +986,13 @@ def green_list_card(now: float | None = None) -> list:
 
         out = []
         for cls, head in (("stock", "🏦 STOCKS"), ("coin", "🪙 COINS")):
-            body, cells, thin = [], 0, 0
+            body, cells, thin, plus = [], 0, 0, 0
             for sd, mark in (("LONG", "🔺"), ("SHORT", "🔻")):
                 listed = GREEN.get((cls, sd), {})
                 part = []
                 for key in LIST_ORDER[cls]:
-                    wins = listed.get(key)
+                    own = listed.get(key) or frozenset()
+                    wins = own | _added_windows(cls, sd, key)      # ➕ his windows and the ones that joined
                     if not wins:
                         continue
                     mine = [(o, r) for s, o, r in (_green_rows(key, cls == "stock", now) or []) if s == sd]
@@ -865,7 +1006,8 @@ def green_list_card(now: float | None = None) -> list:
                     for w in WINDOWS:
                         if w in wins:
                             c = _cell(r for o, r in mine if tg_cells.window_of(o) == w)
-                            part.append(f"• {w}: {rec(c)}")
+                            part.append(f"• {w}: {rec(c)}" + ("" if w in own else " ➕"))
+                            plus += 0 if w in own else 1
                             cells, thin = cells + 1, thin + (1 if (not c or c[2] < tg_cells.THIN_N) else 0)
                     part.append(f"• all 24h, for reference: {rec(day)}")
                 if part:
@@ -879,9 +1021,14 @@ def green_list_card(now: float | None = None) -> list:
                      f"what rings now, with its record since {RULE_SINCE_LABEL} (the stop change): win % / average R (closed trades)",
                      f"🟢 {bar}+ with the average above zero · 🟡 {RED_UNDER:.0f}–{bar[:-1]}% or a losing average · 🔴 under {RED_UNDER:.0f}% · ⚪ no trade yet",
                      f"⚠️ {thin} of {cells} ringing windows hold under {tg_cells.THIN_N} trades (thin): too few to trust yet"]
+            if plus:
+                lines.append(f"➕ {plus} joined by {'itself' if plus == 1 else 'themselves'} on reaching {bar}+")
             out.append("\n".join(lines + body))
         if out:
-            out[-1] += "\n\nThe list changes only on your word. 🗓 The Monday check names any window that falls under the bar."
+            out[-1] += ("\n\n" + (f"A silent window joins by itself once it reads {bar}+ won (➕). Nothing leaves the list without your word: "
+                                   f"under {bar} a window keeps ringing and its light shows it. " if AUTO_ADD
+                                   else "The list changes only on your word. ")
+                        + "🗓 The Monday check names any window that falls under the bar.")
         return out
     except Exception:
         return []

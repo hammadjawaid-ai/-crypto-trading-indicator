@@ -48,6 +48,7 @@ HOUR = {"01–05": 2, "05–09": 6, "09–13": 10, "13–17": 14, "17–21": 18,
 STK = sorted(config.BSTOCK_PERP)[0]
 COIN = "SOLUSDT"
 W = io.open(os.path.join(ROOT, "agent_worker.py"), encoding="utf-8").read()
+RT = io.open(os.path.join(ROOT, "tg_roster.py"), encoding="utf-8").read()
 ALL = set(HOUR)
 
 
@@ -70,8 +71,13 @@ check("stocks, shorts: no star (he listed none)", rings("elite_star", STK, "SHOR
 # its windows at 70%+ on the 9 Dec ledger; from 9 Dec until then it rang every hour on both sides
 check("coins: second leg × PRIME longs 01–05 / 05–09 / 17–21 / 21–01, shorts 09–13 / 13–17 / 21–01 (11 Dec, his 70% windows)",
       rings("leg2_prime", COIN, "LONG") == {"01–05", "05–09", "17–21", "21–01"} and rings("leg2_prime", COIN, "SHORT") == {"09–13", "13–17", "21–01"})
-check("… and nothing else on the list moved with it", sum(len(w) for d in tr.GREEN.values() for w in d.values()) == 66
-      and {k for d in tr.GREEN.values() for k, w in d.items() if w == tr.ALL_DAY} == {"trig_kr"}, str(sum(len(w) for d in tr.GREEN.values() for w in d.values())))
+# 💥🔮 2026-12-11 (user: "also for strong trigger x karnos as per the time stamps and win rates above 70% that goes to the
+# telegram bells only … for stocks and coins both even if its thin"): its windows at 70%+ won on the 9 Dec ledger
+check("strong trigger × Kronos in its 70% windows (11 Dec): stocks 01–05 to 17–21 on both sides, coins longs 05–09 / 13–17 / 17–21 / 21–01, coins shorts all but 13–17",
+      rings("trig_kr", STK, "LONG") == {"01–05", "05–09", "09–13", "13–17", "17–21"} == rings("trig_kr", STK, "SHORT")
+      and rings("trig_kr", COIN, "LONG") == {"05–09", "13–17", "17–21", "21–01"} and rings("trig_kr", COIN, "SHORT") == {"01–05", "05–09", "09–13", "17–21", "21–01"})
+check("61 listed windows, and no bell is left on every hour", sum(len(w) for d in tr.GREEN.values() for w in d.values()) == 61
+      and not [k for d in tr.GREEN.values() for k, w in d.items() if w == tr.ALL_DAY], str(sum(len(w) for d in tr.GREEN.values() for w in d.values())))
 check("coins, longs: conviction revival 13–17 / 21–01", rings("conv_revival", COIN, "LONG") == {"13–17", "21–01"})
 check("coins, longs: star 21–01 only", rings("elite_star", COIN, "LONG") == {"21–01"})
 check("coins, longs: PRIME × strong trigger 21–01 / 01–05", rings("prime_trig", COIN, "LONG") == {"21–01", "01–05"})
@@ -420,7 +426,7 @@ check("on his list and not over the bar: the two confirmed entry cells of sectio
       and [u[1][2] for u in under] == [2, 4] and under[0][1][0] == 50.0 and under[1][1][0] == 75.0 and under[1][1][1] < 0, under)
 check("not on his list, over the bar with 10+ trades: the APEX V2 short window", [(e[0], round(e[1][0]), e[1][2]) for e in extra] == [("coin shorts · APEX V2 · 13–17", 83, 12)], extra)
 check("over the bar on under 10 trades is counted, not named (since 11 Dec also the second leg × PRIME long of 09–13, off its list)", thin == 2, thin)
-check("listed windows with no closed trade are counted (46 listed cells, 6 with trades)", empty == 40, empty)
+check("listed windows with no closed trade are counted (61 listed cells, 6 with trades)", empty == 55, empty)
 msg = tr.green_check(CN)
 ML = msg.split("\n")
 check("the message: header with the day, the bar, the two parts, the dip line, the last line",
@@ -428,11 +434,11 @@ check("the message: header with the day, the bar, the two parts, the dip line, t
       and "⚠️ *On your list, now under the bar* (2)" in ML
       and f"• stock longs · confirmed entry · 21–01: 50% · {under[0][1][1]:+.2f}R · 2 (few)" in ML
       and f"• stock shorts · confirmed entry · 21–01: 75% · {under[1][1][1]:+.2f}R · 4 (few)" in ML
-      and "listed with no closed trade yet: 40" in ML
+      and "listed with no closed trade yet: 55" in ML
       and "🟢 *Not on your list, now at 70%+* with 10 or more trades (1)" in ML and "• coin shorts · APEX V2 · 13–17: 83% · +0.67R · 12" in ML
       and "at 70%+ on under 10 trades: 2 more windows, left out as too few to read" in ML
       and "dip entries (they ring under a revival that rang): stock longs 🟡 67% · +0.33R · 6 (few) · stock shorts 🔴 33% · -0.33R · 3 (few)" in ML
-      and ML[-1] == "Nothing moves on or off the list by itself: it changes only on your word.", msg)
+      and ML[-1] == "A silent window joins your list by itself once it reads 70%+ won (➕). Nothing leaves it without your word.", msg)
 check("it is one Telegram message with balanced Markdown", len(msg) < 4096 and msg.count("*") % 2 == 0 and "_" not in msg and "`" not in msg, len(msg))
 _G = tr.GREEN
 tr.GREEN = {}
@@ -491,8 +497,8 @@ check("two messages, stocks then coins, each one Telegram message with balanced 
 check("the head: what the numbers are, the lights on his bar, and how many ringing windows are thin, before any row",
       all(x.split("\n")[1] == "what rings now, with its record since 17 Nov (the stop change): win % / average R (closed trades)"
           and x.split("\n")[2] == "🟢 70%+ with the average above zero · 🟡 60–70% or a losing average · 🔴 under 60% · ⚪ no trade yet" for x in LP)
-      and re.fullmatch(r"⚠️ \d+ of 19 ringing windows hold under 10 trades \(thin\): too few to trust yet", LP[0].split("\n")[3])
-      and re.fullmatch(r"⚠️ \d+ of 27 ringing windows hold under 10 trades \(thin\): too few to trust yet", LP[1].split("\n")[3]),
+      and re.fullmatch(r"⚠️ \d+ of 27 ringing windows hold under 10 trades \(thin\): too few to trust yet", LP[0].split("\n")[3])
+      and re.fullmatch(r"⚠️ \d+ of 34 ringing windows hold under 10 trades \(thin\): too few to trust yet", LP[1].split("\n")[3]),
       LP[0].split("\n")[:4] + LP[1].split("\n")[3:4])
 
 
@@ -526,7 +532,7 @@ for (cls, sd), d in tr.GREEN.items():
         if rows != want or not okh:
             bad.append((cls, sd, key, head, rows, want))
 check("every bell on the list sits under its class and side with exactly its ringing windows, each the bell's own cell with its light, then its whole day for reference",
-      not bad and n_win == 42 and sum(len(re.findall(r"(?m)^• \d\d–\d\d: ", x)) for x in LP) == 42, bad[:2])
+      not bad and n_win == 61 and sum(len(re.findall(r"(?m)^• \d\d–\d\d: ", x)) for x in LP) == 61, bad[:2])
 check("a listed window with no closed trade says so with ⚪; the whole day row is the side's record (section 10's APEX V2 seats)",
       stream_rows(LP[1], "coin", "SHORT", "apex_v2_short") == ("🏆 *APEX V2* · rings 01–05, 09–13, 17–21, 21–01",
                                                                  ["• 01–05: ⚪ no trade yet", "• 09–13: ⚪ no trade yet", "• 17–21: ⚪ no trade yet", "• 21–01: ⚪ no trade yet",
@@ -536,7 +542,9 @@ check("a listed window with no closed trade says so with ⚪; the whole day row 
 check("the coin star is named gated; the stock message ends with the dip entries by side; the coin message ends with the rule",
       stream_rows(LP[1], "coin", "LONG", "elite_star")[0] == "⭐ *Elite star* (gated) · rings 21–01" and stream_rows(LP[0], "stock", "LONG", "elite_star")[0] == "⭐ *Elite star* · rings 09–13, 21–01"
       and LP[0].split("\n")[-3:] == ["💎⚡🔻 *Revival dip* · rings under any stock revival that rang", "• longs: 🟡 67% / +0.33R (6, thin)", "• shorts: 🔴 33% / -0.33R (3, thin)"]
-      and LP[1].split("\n")[-1] == "The list changes only on your word. 🗓 The Monday check names any window that falls under the bar." and "Revival dip" not in LP[1],
+      and LP[1].split("\n")[-1] == ("A silent window joins by itself once it reads 70%+ won (➕). Nothing leaves the list without your word: under 70% a window "
+                                       "keeps ringing and its light shows it. 🗓 The Monday check names any window that falls under the bar.") and "Revival dip" not in LP[1]
+      and not any("➕" in x.split("\n\n")[0] or " ➕" in x.split("\n\nA silent window")[0] for x in LP),
       LP[0].split("\n")[-3:])
 TAG = tr.green_list_tag()
 _G3 = tr.GREEN
@@ -616,8 +624,10 @@ check("cycle() looks once a cycle, right after the weekly check", W.count("_gree
       and W.index("_green_weekly(time.time())") < W.index("_green_list_once(time.time())") < W.index("# 🎮 GEN 16 POOLS (user 2026-09-14"))
 
 print("12. 💥🔮 the strong trigger × Kronos bell (user 2026-12-09: 'add strong trigger x kronos bell for stocks and deploy and also for coins')")
-check("on the list for the whole day, both sides, both classes", all(rings("trig_kr", s, sd) == ALL for s in (STK, COIN) for sd in ("LONG", "SHORT"))
-      and all(tr.GREEN[(c, sd)]["trig_kr"] == tr.ALL_DAY for c in ("stock", "coin") for sd in ("LONG", "SHORT")))
+check("on the list on both classes and both sides, in its own windows since 11 Dec (every hour before that)",
+      all(0 < len(tr.GREEN[(c, sd)]["trig_kr"]) < 6 for c in ("stock", "coin") for sd in ("LONG", "SHORT"))
+      and tr.GREEN[("stock", "LONG")]["trig_kr"] == tr.GREEN[("stock", "SHORT")]["trig_kr"] == {"01–05", "05–09", "09–13", "13–17", "17–21"}
+      and tr.GREEN[("coin", "LONG")]["trig_kr"] == {"05–09", "13–17", "17–21", "21–01"} and tr.GREEN[("coin", "SHORT")]["trig_kr"] == {"01–05", "05–09", "09–13", "17–21", "21–01"})
 check("a bell of its own: label, TP1 ping, its own desk tier on both classes",
       tr.LABEL["trig_kr"] == "💥🔮 STRONG TRIGGER × KRONOS" and "trig_kr" in tr.TP1_PING and tr.BELL_TIER["trig_kr"] == "trig_strong_kr"
       and tr.STOCK_TIER["trig_kr"] == "trig_strong_kr" and tr.class_ok("trig_kr", STK) and tr.class_ok("trig_kr", COIN))
@@ -646,14 +656,15 @@ con.execute("INSERT INTO shadow_trades (tier, symbol, side, entry, stop, opened_
 con.commit()
 con.close()
 tr._BELL_CACHE.clear(); tr._STOCK_CACHE.clear(); tr._CONV_CACHE.clear()
-check("its record is its own desk tier by class and side, since the stop change, one line for a whole-day bell",
-      tr.record_block("trig_kr", STK, "LONG", NOW) == "⏩ after the stop change (17 Nov): 🟢 longs 75% / +0.23R (4, thin) · rings every hour, on your list",
+check("its record is its own desk tier by class and side, since the stop change, with its own window line and light (a windowed bell since 11 Dec)",
+      tr.record_block("trig_kr", STK, "LONG", NOW) == "⏩ after the stop change (17 Nov): 🟢 longs 75% / +0.23R (4, thin)\n🕐 05–09 PKT · on your list: 🟢 75% / +0.23R (4, thin)"
+      and tr.record_block("trig_kr", STK, "LONG", at(9, 22)) == "⏩ after the stop change (17 Nov): 🟢 longs 75% / +0.23R (4, thin)\n🕐 21–01 PKT: ⚪ no trade here yet",
       tr.record_block("trig_kr", STK, "LONG", NOW))
 check("a coin: the before line when something closed before the change, each line with its light",
-      tr.record_block("trig_kr", COIN, "SHORT", NOW) == "⏪ before the stop change: 🔴 shorts 0% / -1.00R (1, thin)\n"
-      "⏩ after the stop change (17 Nov): 🟢 shorts 100% / +1.00R (2, thin) · rings every hour, on your list", tr.record_block("trig_kr", COIN, "SHORT", NOW))
+      tr.record_block("trig_kr", COIN, "SHORT", at(9, 22)) == "⏪ before the stop change: 🔴 shorts 0% / -1.00R (1, thin)\n"
+      "⏩ after the stop change (17 Nov): 🟢 shorts 100% / +1.00R (2, thin)\n🕐 21–01 PKT · on your list: 🟢 100% / +1.00R (1, thin)", tr.record_block("trig_kr", COIN, "SHORT", at(9, 22)))
 check("a side with no closed trade says so, and the TP1 HIT ping carries the same block",
-      tr.record_block("trig_kr", COIN, "LONG", NOW) == "⏩ after the stop change (17 Nov): ⚪ longs no closes yet · rings every hour, on your list"
+      tr.record_block("trig_kr", COIN, "LONG", NOW) == "⏩ after the stop change (17 Nov): ⚪ longs no closes yet\n🕐 05–09 PKT · on your list: ⚪ no trade here yet"
       and tr.ping_stamp("trig_kr", COIN, "SHORT", NOW) == "\n" + tr.record_block("trig_kr", COIN, "SHORT", NOW), tr.record_block("trig_kr", COIN, "LONG", NOW))
 check("worker: one switch a class, both on", aw.TG_TRIG_KR_STOCK is True and aw.TG_TRIG_KR_COIN is True
       and re.search(r"^TG_TRIG_KR_STOCK = True$", W, re.M) and re.search(r"^TG_TRIG_KR_COIN = True$", W, re.M))
@@ -674,14 +685,20 @@ check("the record and the demo feed are as before: the seat opens whenever Krono
 d12 = ts.code_defaults()
 check("the two switches are on the Bells page with the bell's own desk tier", d12.get("TG_TRIG_KR_STOCK") is True and d12.get("TG_TRIG_KR_COIN") is True
       and {("TG_TRIG_KR_STOCK", "trig_strong_kr"), ("TG_TRIG_KR_COIN", "trig_strong_kr")} <= {(r[0], r[2]) for r in ts.REGISTRY})
-check("the page's banner names it", "strong trigger × Kronos every hour" in P)
+check("the page's banner names it with its windows", "<b>Strong trigger × Kronos</b>" in P and "stocks, longs and shorts 01–05, 05–09, 09–13, 13–17, 17–21" in P
+      and "coins, longs 05–09, 13–17, 17–21, 21–01 · coins, shorts 01–05, 05–09, 09–13, 17–21, 21–01" in P and "strong trigger × Kronos every hour" not in P)
 check("the 📋 list and the Monday check carry it", all("trig_kr" in tr.LIST_ORDER[c] and "trig_kr" in tr.CHECK_BELLS[c] for c in ("stock", "coin"))
       and tr.LIST_NAME["trig_kr"] == "💥🔮 *Strong trigger × Kronos*" and tr.CHECK_NAME["trig_kr"] == "strong trigger × Kronos")
 LP12 = tr.green_list_card(NOW)
-check("the list message shows it under each class and side as an every-hour bell with its record",
-      len(LP12) == 2 and all(x.count("💥🔮 *Strong trigger × Kronos* · rings every hour\n• all 24h: ") == 2 for x in LP12)
-      and "💥🔮 *Strong trigger × Kronos* · rings every hour\n• all 24h: 🟢 75% / +0.23R (4, thin)" in LP12[0]
-      and "💥🔮 *Strong trigger × Kronos* · rings every hour\n• all 24h: 🟢 100% / +1.00R (2, thin)" in LP12[1], [x.count("Kronos") for x in LP12])
+check("the list message shows it under each class and side with its windows, each with its own record and light",
+      len(LP12) == 2 and LP12[0].count("💥🔮 *Strong trigger × Kronos* · rings 01–05, 05–09, 09–13, 13–17, 17–21\n") == 2
+      and stream_rows(LP12[0], "stock", "LONG", "trig_kr")[1] == ["• 01–05: ⚪ no trade yet", "• 05–09: 🟢 75% / +0.23R (4, thin)", "• 09–13: ⚪ no trade yet",
+                                                                  "• 13–17: ⚪ no trade yet", "• 17–21: ⚪ no trade yet", "• all 24h, for reference: 🟢 75% / +0.23R (4, thin)"]
+      and stream_rows(LP12[1], "coin", "LONG", "trig_kr")[0] == "💥🔮 *Strong trigger × Kronos* · rings 05–09, 13–17, 17–21, 21–01"
+      and stream_rows(LP12[1], "coin", "SHORT", "trig_kr") == ("💥🔮 *Strong trigger × Kronos* · rings 01–05, 05–09, 09–13, 17–21, 21–01",
+                                                               ["• 01–05: ⚪ no trade yet", "• 05–09: ⚪ no trade yet", "• 09–13: 🟢 100% / +1.00R (1, thin)", "• 17–21: ⚪ no trade yet",
+                                                                "• 21–01: 🟢 100% / +1.00R (1, thin)", "• all 24h, for reference: 🟢 100% / +1.00R (2, thin)"])
+      and not any("rings every hour" in x for x in LP12), stream_rows(LP12[1], "coin", "SHORT", "trig_kr"))
 tag12 = tr.green_list_tag()
 keep12 = {k: dict(v) for k, v in tr.GREEN.items()}
 for v in tr.GREEN.values():
@@ -762,6 +779,172 @@ check("the two fires of 10 Dec 19:34 PKT that left no row: the list keeps both o
       _r13 == (False, False, True) and [x[0] for x in _log13] == ["silent", "silent"]
       and "ANTB LONG" in _log13[0][1] and "17–21 PKT is not on the green list" in _log13[0][2]
       and "PEPE LONG" in _log13[1][1] and "not on the green list for coin longs" in _log13[1][2], (_r13, _log13))
+
+# ---------------------------------------------------------------------------------------------------------------
+print("\n14. ➕ 2026-12-11: the 70% rule (a silent window joins the list by itself at 70%+ won, and nothing leaves it)")
+# User 2026-12-11: "if the silent time stamps and no trade increases 70% and above it should be added to the telegram
+# … it should have yellow if it falls under 70% this for every stream".
+check("the rule is on, in the list module and in the worker", tr.AUTO_ADD is True and aw.TG_GREEN_AUTO is True and tr.AUTO_STREAM == "green_auto"
+      and tr.AUTO_TOLD == "green_auto_told" and re.search(r"(?m)^TG_GREEN_AUTO = True$", W) is not None and re.search(r"(?m)^AUTO_ADD = True$", RT) is not None)
+check("cycle() looks once a cycle, before the weekly check and the 📋 list (so a list sent in that cycle shows what joined)",
+      W.count("_green_auto_tick(time.time())") == 1 and W.index("_green_auto_tick(time.time())") < W.index("_green_weekly(time.time())") < W.index("_green_list_once(time.time())"))
+aw.TG_GREEN_ONLY = True
+con = ws._open()
+
+
+def seat14(tier, sym, side, o, r):
+    con.execute("INSERT INTO shadow_trades (tier, symbol, side, entry, stop, opened_at, status, closed_at, pnl_r) VALUES (?,?,?,100,96,?,'CLOSED',?,?)",
+                (tier, sym, side, o, o + 3600, r))
+
+
+def fresh14():
+    tr._BELL_CACHE.clear(); tr._STOCK_CACHE.clear(); tr._CONV_CACHE.clear(); tr._AUTO_CACHE.clear()
+
+
+seat14("leg2_prime", COIN, "SHORT", at(5, 2), 0.4)                      # coin second leg × PRIME shorts 01–05: its first trade, a win
+for i14, r14 in enumerate((0.5, -1.0)):                                  # … longs 13–17: 1 of 2, under the bar
+    seat14("leg2_prime", COIN, "LONG", at(5, 14) + 60 * i14, r14)
+for i14 in range(10):                                                    # coin PRIME × strong trigger longs 09–13: 7 of 10 on a losing average
+    seat14("prime_trig", COIN, "LONG", at(5, 10) + 60 * i14, 0.1 if i14 < 7 else -1.0)
+con.commit()
+con.close()
+fresh14()
+T14 = at(15, 10, 30)
+TAG14 = tr.green_list_tag()
+found14 = tr.green_auto_scan(T14)
+keys14 = {(c, sd, k, w) for c, sd, k, w, _ in found14}
+check("the scan finds the silent windows at 70%+ won: thin or not, a no-trade window after its first win, and by the win rate alone",
+      {("coin", "SHORT", "leg2_prime", "01–05"),          # one trade, one win
+       ("coin", "LONG", "leg2_prime", "09–13"),           # section 2's single win, off his list since 11 Dec
+       ("coin", "LONG", "prime_trig", "09–13"),           # 70% won, the average trade lost
+       ("coin", "SHORT", "apex_v2_short", "13–17"),       # 10 of 12
+       ("coin", "LONG", "apex_v2_long", "09–13")} <= keys14 and ("coin", "LONG", "leg2_prime", "13–17") not in keys14 and len(found14) == len(keys14), sorted(keys14))
+check("nothing he listed is in the scan, every cell found reads 70% or more, and no window without a trade is found",
+      all(w not in tr.GREEN.get((c, sd), {}).get(k, frozenset()) and tr._shown(cell)[0] >= 70.0 and cell[2] >= 1 for c, sd, k, w, cell in found14))
+check("until the worker has looked, a silent window stays silent even at 70%+ (the phone is told as it joins, never after)",
+      tr.green_added() == {} and tr.green_ok("leg2_prime", COIN, "SHORT", at(15, 2))[0] is False and tr.green_windows("leg2_prime", COIN, "SHORT") == {"09–13", "13–17", "21–01"})
+gsent.clear(); gfail[0] = False
+aw.store = ws
+aw.tg = types.SimpleNamespace(send=lambda text: (gsent.append(text) or ((False, "boom") if gfail[0] else (True, "ok"))), log_event=lambda *a_, **k_: None)
+aw._GREEN_AUTO["fails"] = 0
+n14 = aw._green_auto_tick(T14)
+rows14 = ws.recent_by_stream(tr.AUTO_STREAM, 300)
+m14 = gsent[0].split("\n") if gsent else []
+check("the worker's look: one ledger row a window, and one ➕ message that names every one with the record it joined on",
+      n14 == len(found14) > 4 and len(rows14) == n14 and {r["tier"] for r in rows14} == {"|".join(k) for k in keys14} and all(float(r["ts"]) == T14 for r in rows14)
+      and len(gsent) == 1 and m14[0] == "➕ *ADDED TO YOUR GREEN LIST* · Tue 15 Dec · 10:30 PKT"
+      and m14[1] == "silent windows that now read 70%+ won since 17 Nov: their bells ring from here"
+      and "• coin shorts · second leg × PRIME · 01–05: 🟢 100% / +0.40R (1, thin)" in m14 and "• coin longs · PRIME × strong trigger · 09–13: 🟡 70% / -0.23R (10)" in m14
+      and "• coin shorts · APEX V2 · 13–17: 🟢 83% / +0.67R (12)" in m14 and sum(1 for x in m14 if x.startswith("• ")) == min(n14, tr.CHECK_MAX_LINES)
+      and m14[-1] == "A window stays on once it joins. Under 70% it keeps ringing and its light shows it."
+      and len(gsent[0]) < 4096 and gsent[0].count("*") % 2 == 0 and "_" not in gsent[0] and "`" not in gsent[0], (n14, len(rows14), m14[:3]))
+ok14, why14 = tr.green_ok("leg2_prime", COIN, "SHORT", at(15, 2))
+check("from its row on the window rings: the list's gate, the worker's gate and the demo all read it as listed; a 50% window stays silent",
+      ok14 is True and why14 == "leg2_prime coin shorts 01–05 PKT is on the green list (➕ joined at 70%+)"
+      and aw._green("leg2_prime", COIN, "SHORT", at(15, 2)) is True and tr.demo_green("leg2_prime", COIN, "SHORT", at(15, 2))[0] is True
+      and tr.green_ok("leg2_prime", COIN, "LONG", at(15, 14))[0] is False and aw._green("leg2_prime", COIN, "LONG", at(15, 14)) is False
+      and tr.green_own("leg2_prime", COIN, "SHORT") == {"09–13", "13–17", "21–01"} and tr.green_windows("leg2_prime", COIN, "SHORT") == {"01–05", "09–13", "13–17", "21–01"}, why14)
+check("the bell's window line marks a window that joined with ➕, and one he listed without it",
+      tr.record_block("leg2_prime", COIN, "SHORT", at(15, 2)).split("\n")[-1] == "🕐 01–05 PKT · on your list ➕: 🟢 100% / +0.40R (1, thin)"
+      and tr.record_block("leg2_prime", COIN, "LONG", at(15, 22)).split("\n")[-1] == "🕐 21–01 PKT · on your list: 🟢 100% / +0.10R (1, thin)", tr.record_block("leg2_prime", COIN, "SHORT", at(15, 2)))
+gsent.clear()
+aw._GREEN_AUTO["fails"] = 0
+check("the next looks add nothing and send nothing, and so does a restart (both marks are in the ledger); the list's tag does not move when a window joins",
+      aw._green_auto_tick(T14 + 600) == 0 and aw._green_auto_tick(T14 + 1200) == 0 and gsent == [] and len(ws.recent_by_stream(tr.AUTO_STREAM, 300)) == n14
+      and [r["tier"] for r in ws.recent_by_stream(tr.AUTO_TOLD, 9)] == ["told"] and tr.green_list_tag() == TAG14)
+con = ws._open()
+for i14 in range(3):                                                     # the window that joined then loses three: 1 of 4
+    seat14("leg2_prime", COIN, "SHORT", at(6, 2) + 60 * i14, -1.0)
+for r14 in (0.5, -1.0):                                                  # a window he listed (longs 21–01) falls to 2 of 3
+    seat14("leg2_prime", COIN, "LONG", at(6, 22) + (60 if r14 < 0 else 0), r14)
+con.commit()
+con.close()
+fresh14()
+check("nothing leaves by itself: the window that joined falls to 25% and still rings, with 🔴 on its line",
+      tr.green_ok("leg2_prime", COIN, "SHORT", at(15, 2))[0] is True and aw._green("leg2_prime", COIN, "SHORT", at(15, 2)) is True
+      and tr.record_block("leg2_prime", COIN, "SHORT", at(15, 2)).split("\n")[-1] == "🕐 01–05 PKT · on your list ➕: 🔴 25% / -0.65R (4, thin)",
+      tr.record_block("leg2_prime", COIN, "SHORT", at(15, 2)))
+check("… and a window he listed that falls under 70% keeps ringing, its light yellow",
+      tr.green_ok("leg2_prime", COIN, "LONG", at(15, 22))[0] is True
+      and tr.record_block("leg2_prime", COIN, "LONG", at(15, 22)).split("\n")[-1] == "🕐 21–01 PKT · on your list: 🟡 67% / -0.13R (3, thin)", tr.record_block("leg2_prime", COIN, "LONG", at(15, 22)))
+LP14 = tr.green_list_card(T14)
+h14 = LP14[1].split("\n")
+check("the 📋 list: a window that joined sits under its bell marked ➕, the head counts them, a bell he never listed appears once it has one",
+      stream_rows(LP14[1], "coin", "SHORT", "leg2_prime")[0] == "🔥🥇 *Second leg × PRIME* · rings 01–05, 09–13, 13–17, 21–01"
+      and stream_rows(LP14[1], "coin", "SHORT", "leg2_prime")[1][0] == "• 01–05: 🔴 25% / -0.65R (4, thin) ➕"
+      and stream_rows(LP14[1], "coin", "SHORT", "leg2_prime")[1][1].startswith("• 09–13: ") and not stream_rows(LP14[1], "coin", "SHORT", "leg2_prime")[1][1].endswith("➕")
+      and stream_rows(LP14[1], "coin", "LONG", "apex_v2_long")[0] == "🏆 *APEX V2* · rings 09–13, 21–01"
+      and stream_rows(LP14[1], "coin", "SHORT", "apex_v2_short")[0] == "🏆 *APEX V2* · rings 01–05, 09–13, 13–17, 17–21, 21–01"
+      and re.fullmatch(r"➕ (\d+) joined by (itself|themselves) on reaching 70%\+", h14[4])
+      and int(h14[4].split()[1]) == sum(1 for x in h14 if x.startswith("• ") and x.endswith(" ➕")) == sum(1 for k in tr.green_added() if k[0] == "coin")
+      and all(len(x.encode("utf-16-le")) // 2 < 4096 and x.count("*") % 2 == 0 and "_" not in x and "`" not in x for x in LP14), h14[:6])
+u14, e14, t14, _ = tr.green_check_cells(T14)
+check("the Monday check: no window over the bar is left off the list, a joined window under the bar is named, and its last line states the rule",
+      e14 == [] and t14 == 0 and "coin shorts · second leg × PRIME · 01–05" in [x[0] for x in u14] and "coin longs · PRIME × strong trigger · 09–13" in [x[0] for x in u14]
+      and tr.green_check(T14).split("\n")[-1] == "A silent window joins your list by itself once it reads 70%+ won (➕). Nothing leaves it without your word.", (e14, t14))
+con = ws._open()
+seat14("leg2_prime", COIN, "SHORT", at(5, 6), 0.3)                      # shorts 05–09: its first trade, a win
+con.commit()
+con.close()
+fresh14()
+gsent.clear(); gfail[0] = True
+n14b = aw._green_auto_tick(T14 + 1800)
+check("a ➕ message Telegram refuses: the window has joined and rings all the same, and the message is not marked as told",
+      n14b == 1 and len(gsent) == 1 and tr.green_ok("leg2_prime", COIN, "SHORT", at(15, 6))[0] is True and len(ws.recent_by_stream(tr.AUTO_TOLD, 9)) == 1)
+gfail[0] = False
+n14c = aw._green_auto_tick(T14 + 2400)
+check("… it goes at the next look, naming only the window that was not told yet",
+      n14c == 0 and len(gsent) == 2 and sum(1 for x in gsent[1].split("\n") if x.startswith("• ")) == 1
+      and "• coin shorts · second leg × PRIME · 05–09: 🟢 100% / +0.30R (1, thin)" in gsent[1].split("\n") and len(ws.recent_by_stream(tr.AUTO_TOLD, 9)) == 2, gsent[1:])
+con = ws._open()
+seat14("leg2_prime", COIN, "SHORT", at(5, 18), 0.2)                     # shorts 17–21: a win
+con.commit()
+con.close()
+fresh14()
+gsent.clear(); gfail[0] = True
+res14 = [aw._green_auto_tick(T14 + 3000 + 600 * i14) for i14 in range(5)]
+gfail[0] = False
+check("refused three times: the message is given up (the window rings and the 📋 list shows it), and nothing more is sent for it",
+      res14 == [1, 0, 0, 0, 0] and len(gsent) == 3 and [r["tier"] for r in ws.recent_by_stream(tr.AUTO_TOLD, 9)][0] == "gave-up"
+      and aw._green_auto_tick(T14 + 7200) == 0 and len(gsent) == 3 and tr.green_ok("leg2_prime", COIN, "SHORT", at(15, 18))[0] is True, (res14, len(gsent)))
+con = ws._open()
+for i14 in range(2):                                                     # longs 13–17 rise from 1 of 2 to 3 of 4
+    seat14("leg2_prime", COIN, "LONG", at(6, 14) + 60 * i14, 0.5)
+con.commit()
+con.close()
+fresh14()
+gsent.clear()
+aw.TG_GREEN_AUTO = False
+check("the worker's switch off: no new window joins (it stays silent), the ones that joined keep ringing",
+      aw._green_auto_tick(T14 + 9000) == 0 and gsent == [] and tr.green_ok("leg2_prime", COIN, "LONG", at(15, 14))[0] is False and tr.green_ok("leg2_prime", COIN, "SHORT", at(15, 2))[0] is True)
+aw.TG_GREEN_AUTO = True
+check("back on: a silent window that climbed to 75% joins, and its message names it",
+      aw._green_auto_tick(T14 + 9600) == 1 and len(gsent) == 1 and "• coin longs · second leg × PRIME · 13–17: 🟢 75% / +0.12R (4, thin)" in gsent[0].split("\n")
+      and tr.green_ok("leg2_prime", COIN, "LONG", at(15, 14))[0] is True, gsent[:1])
+ws.record_signal(tr.AUTO_STREAM, {"tier": "nonsense"}, ts=1.0)
+ws.record_signal(tr.AUTO_STREAM, {"tier": "coin|UP|leg2_prime|01–05"}, ts=1.0)
+ws.record_signal(tr.AUTO_STREAM, {"tier": "coin|SHORT|leg2_prime|01–05", "rec": "later"}, ts=T14 + 99999)
+fresh14()
+check("a row that is not a window is ignored, and a window's first row is the one that counts",
+      all(len(k) == 4 and k[1] in ("LONG", "SHORT") for k in tr.green_added()) and tr.green_added()[("coin", "SHORT", "leg2_prime", "01–05")] == (T14, "🟢 100% / +0.40R (1, thin)"))
+tr.AUTO_ADD = False
+fresh14()
+gsent.clear()
+check("AUTO_ADD off: the list is GREEN alone again (a joined window is silent), nothing is scanned or sent, and the tag and the last lines say so",
+      tr.green_windows("leg2_prime", COIN, "SHORT") == {"09–13", "13–17", "21–01"} and tr.green_ok("leg2_prime", COIN, "SHORT", at(15, 2))[0] is False
+      and tr.green_auto_scan(T14) == [] and aw._green_auto_tick(T14 + 12000) == 0 and gsent == [] and tr.green_added() == {} and tr.green_list_tag() != TAG14
+      and tr.green_check(T14).split("\n")[-1] == "Nothing moves on or off the list by itself: it changes only on your word."
+      and tr.green_list_card(T14)[1].split("\n")[-1] == "The list changes only on your word. 🗓 The Monday check names any window that falls under the bar."
+      and "➕" not in tr.green_list_card(T14)[1])
+tr.AUTO_ADD = True
+fresh14()
+aw.store = types.SimpleNamespace()
+check("an error never leaves the worker's look", aw._green_auto_tick(T14 + 13000) == 0 and tr.green_ok("leg2_prime", COIN, "SHORT", at(15, 2))[0] is True)
+aw.store = ws
+PG = io.open(os.path.join(ROOT, "tg_bells_page.py"), encoding="utf-8").read()
+check("the Bells page states the rule and lists the windows that joined",
+      "➕ Since 11 Dec a silent window joins by itself" in PG and "Nothing leaves the list by itself" in PG and "Nothing moves on or off the list by itself" not in PG
+      and "def _joined_block() -> None:" in PG and PG.index("    _send_block()") < PG.index("    _joined_block()") and "_tr.green_added()" in PG)
 
 print(f"\n{PASS} passed, {len(FAIL)} failed")
 for f in FAIL:

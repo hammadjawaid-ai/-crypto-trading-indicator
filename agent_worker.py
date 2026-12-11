@@ -1751,7 +1751,8 @@ def _trigger_watch() -> None:
                             # and also for coins"): the strong trigger whose cached Kronos read points the same
                             # way rings on both classes, every hour, each class on its own switch, and only when
                             # the desk opened the trig_strong_kr seat, so the bell and the record are the same
-                            # trades. It is on the green list for the whole day (tg_roster.GREEN "trig_kr").
+                            # trades. On the green list for the whole day until 11 Dec; since then in its
+                            # windows at 70%+ (tg_roster.GREEN "trig_kr"), a silent one joining at 70%+.
                             try:
                                 if (_seat_k and (TG_TRIG_KR_STOCK if tg_roster.is_stock(a["symbol"]) else TG_TRIG_KR_COIN)
                                         and not _bstock_quiet(a["symbol"])
@@ -2608,6 +2609,14 @@ _GREEN_WEEKLY = {"due": 0.0, "fails": 0}     # in-memory: the next time to look,
 # check). It rides on TG_GREEN_ONLY: with the green list off there is no list to send.
 GREEN_LIST_WEEKLY = False
 _GREEN_LIST = {"done": False, "fails": 0}    # in-memory: this list is out (or given up after three failed sends)
+# ➕ 2026-12-11 (user: "if the silent time stamps and no trade increases 70% and above it should be added to the
+# telegram … it should have yellow if it falls under 70% this for every stream"): the 70% rule (tg_roster.AUTO_ADD).
+# One look a cycle (_green_auto_tick): a silent window whose own record since the stop rule reads 70% or more won
+# joins the list (one row in the signals stream tg_roster.AUTO_STREAM, which the list's gate reads), and the phone
+# gets one ➕ message naming every window that joined since the last such message (the mark is a row in
+# tg_roster.AUTO_TOLD, so a restart between the two never loses the message). Nothing leaves the list here.
+TG_GREEN_AUTO = True
+_GREEN_AUTO = {"fails": 0}                   # in-memory: failed sends of the ➕ message now due
 # 💥 the strong trigger on a tokenized stock: a bell of its own since 2026-12-09 (it is on his list: longs 01–05,
 # 05–09, 13–17 PKT · shorts 09–13). It had none: the 💥 TRIGGER bell was muted on 17 Sep. It rings when the desk
 # opens the tok:trig_strong seat, so the bell and the record are the same trades. Coins: no bell.
@@ -2770,6 +2779,45 @@ def _green_weekly(now) -> bool:
     except Exception as _gw_exc:
         print("  weekly green check error:", _gw_exc, flush=True)
         return False
+
+
+def _green_auto_tick(now) -> int:
+    """➕ The 70% rule, one look a cycle (see TG_GREEN_AUTO): write every window tg_roster.green_auto_scan finds to
+    the ledger, then send one ➕ message for the windows that joined since the last one that reached the phone. A
+    failed send is tried again at the next cycle, three times, then given up (the 📋 list and the Monday check still
+    show the window, and it rings either way). -> how many windows joined in this look. Never raises."""
+    try:
+        if not (TG_GREEN_ONLY and TG_GREEN_AUTO and tg_roster.AUTO_ADD):
+            return 0
+        _ga_now = float(now)
+        _ga_found = tg_roster.green_auto_scan(_ga_now)
+        for _ga_cls, _ga_sd, _ga_key, _ga_w, _ga_c in _ga_found:
+            _ga_rec = f"{tg_roster.bar_light(_ga_c)} {tg_roster._rec(_ga_c)}"
+            store.record_signal(tg_roster.AUTO_STREAM, {"tier": f"{_ga_cls}|{_ga_sd}|{_ga_key}|{_ga_w}", "side": _ga_sd,
+                                                         "rec": _ga_rec, "win": round(float(_ga_c[0]), 1),
+                                                         "r": round(float(_ga_c[1]), 3), "n": int(_ga_c[2])}, ts=_ga_now)
+            print(f"  [green] ➕ joined: {tg_roster.green_auto_label(_ga_cls, _ga_sd, _ga_key, _ga_w)} {_ga_rec}", flush=True)
+        if _ga_found:
+            tg_roster._AUTO_CACHE.clear()
+        _ga_last = store.recent_by_stream(tg_roster.AUTO_TOLD, 1)
+        _ga_told = float(_ga_last[0].get("ts") or 0) if _ga_last else 0.0
+        _ga_due = sorted((_v[0], _k, _v[1]) for _k, _v in tg_roster.green_added().items() if _v[0] > _ga_told)
+        if _ga_due:
+            _ga_ok, _ga_msg = tg.send(tg_roster.green_auto_card(
+                [(_k[0], _k[1], _k[2], _k[3], _r) for _, _k, _r in _ga_due], _ga_now))
+            print(f"  [green] ➕ message ({len(_ga_due)} window(s)) sent={_ga_ok}" + ("" if _ga_ok else f" ({_ga_msg})"), flush=True)
+            if _ga_ok:
+                store.record_signal(tg_roster.AUTO_TOLD, {"tier": "told", "n": len(_ga_due)}, ts=max(_ga_now, _ga_due[-1][0]))
+                _GREEN_AUTO["fails"] = 0
+            else:
+                _GREEN_AUTO["fails"] += 1
+                if _GREEN_AUTO["fails"] >= 3:
+                    store.record_signal(tg_roster.AUTO_TOLD, {"tier": "gave-up", "n": len(_ga_due)}, ts=max(_ga_now, _ga_due[-1][0]))
+                    _GREEN_AUTO["fails"] = 0
+        return len(_ga_found)
+    except Exception as _ga_exc:
+        print("  green 70% rule error:", _ga_exc, flush=True)
+        return 0
 
 
 def _green_list_send(now) -> bool:
@@ -7722,6 +7770,7 @@ def cycle() -> None:
             n_alerts += _rev_dip_tick(_live, time.time())
         except Exception as _rd29_exc:
             print("  revival dip tick error:", _rd29_exc, flush=True)
+        _green_auto_tick(time.time())   # ➕ 2026-12-11: the 70% rule, a silent window joins the list (never raises)
         _green_weekly(time.time())      # 🗓 2026-12-09: the weekly green list check (never raises)
         _green_list_once(time.time())   # 📋 2026-12-09 night: the list itself, once for the list as it stands
         _ego_save()

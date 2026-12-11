@@ -88,6 +88,25 @@ def _send_block() -> None:
                 for r in reversed(rows[-60:])))
 
 
+def _joined_block() -> None:
+    """➕ The 70% rule (2026-12-11): the windows that joined the list by themselves (tg_roster.green_added, read from
+    the worker's ledger), newest first. Display only; nothing is changed from here."""
+    try:
+        import tg_roster as _tr
+        if not _tr.AUTO_ADD:
+            return
+        add = sorted(_tr.green_added().items(), key=lambda kv: -kv[1][0])
+    except Exception as exc:
+        st.caption(f"➕ The joined windows could not be read: {exc}")
+        return
+    if not add:
+        st.caption("➕ The 70% rule: no silent window has joined the list yet. One joins when its own record since 17 Nov reads 70% or more won.")
+        return
+    with st.expander(f"➕ joined by the 70% rule: {len(add)} window{'' if len(add) == 1 else 's'}, newest first", expanded=False):
+        st.text("\n".join(f"{_pkt(ts)} PKT · {_tr.green_auto_label(cls, sd, key, w)} · joined at {rec or '70%+'}"
+                          for (cls, sd, key, w), (ts, rec) in add))
+
+
 def render(admin: bool = False) -> None:
     st.markdown("<div style='font-size:1.7rem;font-weight:800;letter-spacing:-.02em'>🔔 Telegram Bells</div>"
                 "<div style='opacity:.7;font-size:.88rem;margin:2px 0 10px'>The phone roster since 17 Nov: bells marked 🏦 ring on tokenized stocks "
@@ -99,14 +118,16 @@ def render(admin: bool = False) -> None:
                 "<b>Stocks, longs:</b> conviction revival 01–05, 05–09, 13–17 · strong trigger 01–05, 05–09, 13–17 · star 09–13, 21–01 · "
                 "confirmed entry 09–13, 13–17, 21–01. <b>Stocks, shorts:</b> conviction revival 01–05, 13–17, 21–01 · strong trigger 09–13 · "
                 "confirmed entry 09–13, 21–01. <b>Stock dip bell:</b> either side, under any conviction revival that rang, with the dip entries' own record and its lights. "
-                "<b>Stocks and coins, both sides:</b> strong trigger × Kronos every hour (a stock fire that rings there does not also ring the plain strong trigger bell). "
+                "<b>Strong trigger × Kronos</b> (a stock fire that rings there does not also ring the plain strong trigger bell): stocks, longs and shorts 01–05, 05–09, 09–13, 13–17, 17–21 · "
+                "coins, longs 05–09, 13–17, 17–21, 21–01 · coins, shorts 01–05, 05–09, 09–13, 17–21, 21–01. "
                 "<b>Coins, longs:</b> second leg × PRIME 01–05, 05–09, 17–21, 21–01 · conviction revival 13–17, 21–01 · gated star 21–01 · "
                 "PRIME × strong trigger 21–01, 01–05 · APEX V2 21–01. <b>Coins, shorts:</b> second leg × PRIME 09–13, 13–17, 21–01 · PRIME × strong trigger 01–05, 05–09, 09–13, 21–01 · "
-                "conviction revival 09–13, 21–01 · confirmed entry 21–01 · gated star 09–13 · APEX V2 01–05, 09–13, 17–21, 21–01. <b>Your bar is 70%:</b> every bell ends with its record before and after the stop change and in its own window, each with a light (🟢 70% or more with the average trade above zero · 🟡 60 to 70% · 🔴 under 60%), and every Monday 09:00 PKT the worker sends one check of the list (windows on it now under 70%, windows off it now at 70% or more). Nothing moves on or off the list by itself. <b>🎮 Since 10 Dec the Demo book seats this list:</b> the same class, side and window that ring here, one seat a name; the dip bell takes no seat of its own.</div>",
+                "conviction revival 09–13, 21–01 · confirmed entry 21–01 · gated star 09–13 · APEX V2 01–05, 09–13, 17–21, 21–01. <b>Your bar is 70%:</b> every bell ends with its record before and after the stop change and in its own window, each with a light (🟢 70% or more with the average trade above zero · 🟡 60 to 70% · 🔴 under 60%), and every Monday 09:00 PKT the worker sends one check of the list (windows on it now under 70%, windows off it now at 70% or more). <b>➕ Since 11 Dec a silent window joins by itself</b> once its own record since 17 Nov reads 70% or more won, even on one trade (every stream; your phone gets a ➕ line, and the block below lists them). Nothing leaves the list by itself: under 70% a window keeps ringing and its light shows it. <b>🎮 Since 10 Dec the Demo book seats this list:</b> the same class, side and window that ring here, one seat a name; the dip bell takes no seat of its own.</div>",
                 unsafe_allow_html=True)
     st.caption("A win is a trade that closed above zero. The desk's R runs about 0.11 to 0.16R generous (10 Nov audit), so read "
                "+0.1R as roughly break-even. Small counts are noise: under about 30 trades a win rate says little.")
     _send_block()
+    _joined_block()
     try:
         recs = _records()
     except Exception as exc:

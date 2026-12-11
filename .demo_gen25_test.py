@@ -146,9 +146,11 @@ st = opened({"trig_strong": [sig(STK, "SHORT", t=at(2))]}, at(2))
 check("the side matters: the stock strong trigger short rings 09–13 only", not st["open"]
       and len(opened({"trig_strong": [sig(STK, "SHORT", t=at(10))]}, at(10))["open"]) == 1)
 st = opened({"trig_strong": [sig(STK, t=at(18))], "trig_strong_kr": [sig(STK, t=at(18))]}, at(18))
-check("the same fire with Kronos agreeing seats all day, as its 💥🔮 bell rings all day", len(st["open"]) == 1 and st["open"][0]["src"] == "trig_strong_kr", (st["open"], st.get("skip_log")))
-check("strong trigger × Kronos seats on a coin too, on both sides, at any hour",
-      all(len(opened({"trig_strong_kr": [sig(COIN, sd, t=at(h))]}, at(h))["open"]) == 1 for sd in ("LONG", "SHORT") for h in HOUR.values()))
+check("the same fire with Kronos agreeing seats where its 💥🔮 bell rings (17–21 is one of its windows; every hour until 11 Dec)", len(st["open"]) == 1 and st["open"][0]["src"] == "trig_strong_kr", (st["open"], st.get("skip_log")))
+check("strong trigger × Kronos seats in its bell's windows (11 Dec): coins longs 05–09 / 13–17 / 17–21 / 21–01, coins shorts all but 13–17, stocks all but 21–01 on both sides",
+      [len(opened({"trig_strong_kr": [sig(COIN, t=at(h))]}, at(h))["open"]) for h in (2, 6, 10, 14, 18, 22)] == [0, 1, 0, 1, 1, 1]
+      and [len(opened({"trig_strong_kr": [sig(COIN, "SHORT", t=at(h))]}, at(h))["open"]) for h in (2, 6, 10, 14, 18, 22)] == [1, 1, 1, 0, 1, 1]
+      and all([len(opened({"trig_strong_kr": [sig(STK, sd, t=at(h))]}, at(h))["open"]) for h in (2, 6, 10, 14, 18, 22)] == [1, 1, 1, 1, 1, 0] for sd in ("LONG", "SHORT")))
 check("APEX V2 on a coin: shorts 01–05 / 09–13 / 17–21 / 21–01, longs 21–01 only",
       [len(opened({"apex_v2": [sig(COIN, "SHORT", t=at(h))]}, at(h))["open"]) for h in (2, 6, 10, 14, 18, 22)] == [1, 0, 1, 0, 1, 1]
       and [len(opened({"apex_v2": [sig(COIN, "LONG", t=at(h))]}, at(h))["open"]) for h in (2, 6, 10, 14, 18, 22)] == [0, 0, 0, 0, 0, 1])

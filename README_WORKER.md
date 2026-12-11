@@ -1119,8 +1119,12 @@ trigger x kronos bell for stocks and deploy and also for coins".
 - **What rings** (bell key `trig_kr`): a ⚡ STRONG trigger whose cached Kronos read (within `KR_TTL`) points the same
   way as the trade. It is the fire the desk has recorded as `trig_strong_kr` / `tok:trig_strong_kr` since 17 Aug (stocks 16 Oct); the
   bell goes out only when the desk opened that seat, so the bell and the record are the same trades.
-- **Where**: both classes, both sides, every hour (`tg_roster.GREEN["trig_kr"] = ALL_DAY` in all four blocks). He
-  named no windows; the record he was shown was the whole stream.
+- **Where**: every hour on both classes and sides until 11 Dec (he had named no windows). Since 2026-12-11, on his
+  word ("as per the time stamps and win rates above 70% that goes to the telegram bells only … for stocks and coins
+  both even if its thin"), its windows at 70% or more won since 17 Nov on the 9 Dec ledger: stocks, longs and shorts
+  01–05 / 05–09 / 09–13 / 13–17 / 17–21 · coins, longs 05–09 / 13–17 / 17–21 / 21–01 · coins, shorts 01–05 / 05–09 /
+  09–13 / 17–21 / 21–01 (17–21 by win rate, 73% on 15, with a losing average: its light is 🟡). A silent window
+  comes back by itself at 70%+ (the 70% rule, below).
 - **Switches**: `TG_TRIG_KR_STOCK` and `TG_TRIG_KR_COIN`, one a class, both on, both on the Bells page.
 - **One bell a fire**: a stock fire that rings as the 💥🔮 bell does not also ring the plain 💥 stock strong trigger
   bell (`_kr_rang`). If the 💥🔮 send fails, the plain bell still goes in its listed windows.
@@ -1135,6 +1139,35 @@ trigger x kronos bell for stocks and deploy and also for coins".
   coin longs were 60% / −0.02R (227) and the stock record is 12 trades. The stream was found by scanning about 45
   desk tiers after the fact, and the coin bell is about ten fires a day.
 - Guard: `.tg_green_test.py` (155, section 12).
+
+## ➕ THE 70% RULE: A SILENT WINDOW JOINS THE LIST BY ITSELF (2026-12-11) — `tg_roster.AUTO_ADD` / `green_auto_scan` / `green_added`, `agent_worker._green_auto_tick`
+
+User 2026-12-11: "as per the percentages changes for the percentages as the time progress and no trade time stamps
+improve and have the percentage 70% that should automatically to be listed on the telegram this applies to all
+streams", then, asked whether a window also goes silent by itself under 70%: "no it should go silent just the emoji
+changed to yellow that is now. Deploy, 1. if the silent time stamps and no trade increases 70% and above it should be
+added to the telegram 2. it should have yellow if it falls under 70% this for every stream" (read as: it does not go
+silent, its light shows it).
+
+- **What joins**: any window that is not on the list, of every bell the Monday check walks (`CHECK_BELLS`: on stocks
+  conviction revival, strong trigger, strong trigger × Kronos, star, confirmed entry; on coins second leg × PRIME,
+  strong trigger × Kronos, conviction revival, gated star, confirmed entry, PRIME × strong trigger, APEX V2 by side,
+  star × take-now), per class and side. A silent window keeps its desk seat and record, so its cell fills by itself.
+  Once its own record since the stop rule reads `GREEN_BAR` (70%) or more won, on any number of trades, it joins.
+  The win rate alone decides, as he worded it; the average R shows on the light.
+- **How**: once a cycle `_green_auto_tick` calls `tg_roster.green_auto_scan`, writes one row per window to the signals
+  stream `green_auto` (tier `class|SIDE|bell|window`, the record at that moment in `extra`), and sends one ➕ message
+  naming every window that joined since the last such message (the mark is a row in `green_auto_told`). From that
+  row on `green_windows` / `green_ok` count the window as listed, so the bell, its 🕐 line ("on your list ➕"), the
+  📋 list (rows marked ➕), the Monday check and the demo (GEN 25 reads the list) all follow.
+- **Nothing leaves by itself**: a window that joined, or one he listed, keeps ringing under 70%; its light turns 🟡
+  (60–70%, or 70%+ on a losing average) or 🔴 (under 60%). To take a joined window off: delete its `green_auto` row.
+- **Told to him before the build**: walked forward on his ledger, fires taken while their window was already green
+  with 10+ closes ran 64% / −0.04R (476) against 66% / +0.05R (2,055) for every fire; a window with one trade joins
+  on one win; add-only means the list only grows.
+- **Switches**: `tg_roster.AUTO_ADD = False` (the list is `GREEN` alone again, joined windows stop counting) ·
+  `agent_worker.TG_GREEN_AUTO = False` (no new window joins, the ones that joined keep ringing).
+- Guard: `.tg_green_test.py` section 14.
 
 ## 📮 THE SEND LOG: WHAT TELEGRAM ANSWERED (2026-12-10)
 

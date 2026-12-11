@@ -65,8 +65,8 @@ try:
     l10 = tr.demo_lamp("elite_confirm", COIN, "SHORT", T10, T10)
     check("another window of the same bell reads its own cell", l10 == "🔴 25% / -0.65R (4, thin)", l10)
     lk = tr.demo_lamp("trig_strong_kr", COIN, "SHORT", T10, T10)
-    aft = tr._cell(r for s, o, r in ROWS if s == "SHORT")
-    check("a bell listed for the whole day: every hour, as its ⏩ line", lk == f"{tr.bar_light(aft)} {tr._rec(aft)}" and f"{tr.bar_light(aft)} shorts {tr._rec(aft)}" in tr.record_block("trig_kr", COIN, "SHORT", T10), lk)
+    check("strong trigger × Kronos is a windowed bell since 11 Dec: the seat's light is its own window's cell, the bell's 🕐 line",
+          lk == "🔴 25% / -0.65R (4, thin)" and ("🕐 09–13 PKT · on your list: " + lk) in tr.record_block("trig_kr", COIN, "SHORT", T10), (lk, tr.record_block("trig_kr", COIN, "SHORT", T10)))
     check("the side is the seat's side", tr.demo_lamp("elite_confirm", COIN, "LONG", T22, T22) == "🟢 100% / +0.30R (2, thin)", tr.demo_lamp("elite_confirm", COIN, "LONG", T22, T22))
     check("APEX V2 reads the bell of its side; the star's GO reads the star", tr.demo_lamp("apex_v2", COIN, "SHORT", T22, T22).startswith("🟢 80%") and tr.demo_lamp("star_go", COIN, "SHORT", T22, T22).startswith("🟢"))
     check("an empty cell says so", tr.demo_lamp("elite_confirm", COIN, "SHORT", at(14), at(14)) == "⚪ no trade here yet", tr.demo_lamp("elite_confirm", COIN, "SHORT", at(14), at(14)))

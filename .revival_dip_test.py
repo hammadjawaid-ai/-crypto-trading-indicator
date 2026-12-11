@@ -210,7 +210,7 @@ W = io.open(os.path.join(ROOT, "agent_worker.py"), encoding="utf-8").read()
 i_arm = W.index('_rev_dip_arm(dict(_rv_sig, base=_ew["base"]), _ew_now,')
 check("the watch starts where the revival's own desk seat opens", 'shadow_trader.open_from_signal(\n                                    "go_revived", _rv_sig, _ew_px)' in W[i_arm - 700:i_arm])
 i_tick = W.index("n_alerts += _rev_dip_tick(_live, time.time())")
-check("one look a cycle, just before the watch is saved, inside its own try", i_tick < W.index("\n        _ego_save()\n", i_tick) < i_tick + 400 and "except Exception as _rd29_exc:" in W[i_tick:i_tick + 200]
+check("one look a cycle, just before the watch is saved, inside its own try", i_tick < W.index("\n        _ego_save()\n", i_tick) < i_tick + 560 and "except Exception as _rd29_exc:" in W[i_tick:i_tick + 200]
       and W.count("_rev_dip_tick(") == 2 and W.count("_rev_dip_arm(") == 2)
 
 print(f"\n{PASS} passed, {len(FAIL)} failed")
