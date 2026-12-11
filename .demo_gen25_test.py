@@ -86,8 +86,10 @@ ROST = tr.demo_roster()
 check("the two rosters are every desk tier with a bell on the green list, by class", {k: set(v) for k, v in da.ROSTER.items()} == ROST, (da.ROSTER, ROST))
 check("… which today is: stocks revival · strong trigger · star · confirmed entry · strong trigger × Kronos",
       set(da.ROSTER["stock"]) == {"go_revived", "trig_strong", "elite_star", "elite_confirm", "trig_strong_kr"})
-check("… coins second leg × PRIME · PRIME × strong trigger · confirmed entry · revival · star · APEX V2 · strong trigger × Kronos",
-      set(da.ROSTER["coin"]) == {"leg2_prime", "prime_trig", "elite_confirm", "go_revived", "elite_star", "apex_v2", "trig_strong_kr"})
+check("… coins second leg × PRIME · PRIME × strong trigger · confirmed entry · revival · star · APEX V2 · strong trigger × Kronos, and star × take-now (11 Dec: the one bell the 70% rule can add that he never listed)",
+      set(da.ROSTER["coin"]) == {"leg2_prime", "prime_trig", "elite_confirm", "go_revived", "elite_star", "apex_v2", "trig_strong_kr", "star_takenow"}
+      and da.CLASS_W["star_takenow"] == min(da.CLASS_W[s_] for s_ in da.CLASS_W if s_ not in da.ADD_ONLY)
+      and all(tr.BELL_TIER["apex_v2_short" if n_ == "apex_v2" else n_] in ROST[c_] for c_, names_ in tr.CHECK_BELLS.items() for n_ in names_))
 check("the desk feed offers exactly the rosters", sh.DEMO_FEED_COIN == set(da.ROSTER["coin"]) and sh.DEMO_FEED_STOCK == set(da.ROSTER["stock"]))
 _seat = [s for s in da.CLASS_W if s not in da.ADD_ONLY]
 check("the ladder is the rosters plus the star's GO as an add-only fire, the GEN 24 five first in his order",
@@ -124,7 +126,7 @@ check("a tier of the other class is refused by the list too (no coin strong trig
       tr.demo_green("trig_strong", COIN, "LONG", at(2))[0] is False and tr.demo_green("apex_v2", STK, "SHORT", at(2))[0] is False)
 check("the star's GO passes (the worker offers it only for a star the phone heard)", tr.demo_green("star_go", STK, "LONG", at(18))[0] is True)
 try:
-    tr.demo_green("star_takenow", COIN, "LONG", at(22))
+    tr.demo_green("early_lane", COIN, "LONG", at(22))
     _raised = False
 except KeyError:
     _raised = True
@@ -147,10 +149,24 @@ check("the side matters: the stock strong trigger short rings 09–13 only", not
       and len(opened({"trig_strong": [sig(STK, "SHORT", t=at(10))]}, at(10))["open"]) == 1)
 st = opened({"trig_strong": [sig(STK, t=at(18))], "trig_strong_kr": [sig(STK, t=at(18))]}, at(18))
 check("the same fire with Kronos agreeing seats where its 💥🔮 bell rings (17–21 is one of its windows; every hour until 11 Dec)", len(st["open"]) == 1 and st["open"][0]["src"] == "trig_strong_kr", (st["open"], st.get("skip_log")))
-check("strong trigger × Kronos seats in its bell's windows (11 Dec): coins longs 05–09 / 13–17 / 17–21 / 21–01, coins shorts all but 13–17, stocks all but 21–01 on both sides",
-      [len(opened({"trig_strong_kr": [sig(COIN, t=at(h))]}, at(h))["open"]) for h in (2, 6, 10, 14, 18, 22)] == [0, 1, 0, 1, 1, 1]
-      and [len(opened({"trig_strong_kr": [sig(COIN, "SHORT", t=at(h))]}, at(h))["open"]) for h in (2, 6, 10, 14, 18, 22)] == [1, 1, 1, 0, 1, 1]
-      and all([len(opened({"trig_strong_kr": [sig(STK, sd, t=at(h))]}, at(h))["open"]) for h in (2, 6, 10, 14, 18, 22)] == [1, 1, 1, 1, 1, 0] for sd in ("LONG", "SHORT")))
+check("strong trigger × Kronos seats where its bell rings (11 Dec, \"Ring them yellow\"): every window on coins both sides and stocks longs, stocks shorts all but 21–01",
+      all([len(opened({"trig_strong_kr": [sig(COIN, sd, t=at(h))]}, at(h))["open"]) for h in (2, 6, 10, 14, 18, 22)] == [1, 1, 1, 1, 1, 1] for sd in ("LONG", "SHORT"))
+      and [len(opened({"trig_strong_kr": [sig(STK, t=at(h))]}, at(h))["open"]) for h in (2, 6, 10, 14, 18, 22)] == [1, 1, 1, 1, 1, 1]
+      and [len(opened({"trig_strong_kr": [sig(STK, "SHORT", t=at(h))]}, at(h))["open"]) for h in (2, 6, 10, 14, 18, 22)] == [1, 1, 1, 1, 1, 0])
+# ➕ 2026-12-11 (user: "also these changes to demo seats and demo trading as well"): a window the 70% rule added seats too
+check("star × take-now, not on his list, opens nothing on the demo at any hour", all(opened({"star_takenow": [sig(COIN, sd, t=at(h))]}, at(h))["open"] == []
+      for sd in ("LONG", "SHORT") for h in HOUR.values()) and tr.demo_green("star_takenow", COIN, "SHORT", at(10))[0] is False)
+_keep_added = tr.green_added
+tr.green_added = lambda: {("coin", "SHORT", "star_takenow", "09–13"): (0.0, "🟢 100% / +0.56R (4, thin)"), ("coin", "LONG", "leg2_prime", "13–17"): (0.0, "🟢 75% / +0.12R (4, thin)")}
+st_j = opened({"star_takenow": [sig(COIN, "SHORT", t=at(10))]}, at(10))
+check("a window the 70% rule added seats on the demo as it rings: star × take-now shorts 09–13, and only that side and window",
+      len(st_j["open"]) == 1 and st_j["open"][0]["src"] == "star_takenow" and tr.demo_green("star_takenow", COIN, "SHORT", at(10)) == tr.green_ok("star_takenow", COIN, "SHORT", at(10))
+      and "➕ joined at 70%+" in tr.demo_green("star_takenow", COIN, "SHORT", at(10))[1]
+      and opened({"star_takenow": [sig(COIN, "SHORT", t=at(14))]}, at(14))["open"] == [] and opened({"star_takenow": [sig(COIN, "LONG", t=at(10))]}, at(10))["open"] == []
+      and opened({"star_takenow": [sig(STK, "SHORT", t=at(10))]}, at(10))["open"] == [], (st_j["open"], st_j.get("skip_log")))
+check("… and a joined window of a bell he did list: second leg × PRIME longs 13–17 seats, 09–13 still does not",
+      len(opened({"leg2_prime": [sig(COIN, t=at(14))]}, at(14))["open"]) == 1 and opened({"leg2_prime": [sig(COIN, t=at(10))]}, at(10))["open"] == [])
+tr.green_added = _keep_added
 check("APEX V2 on a coin: shorts 01–05 / 09–13 / 17–21 / 21–01, longs 21–01 only",
       [len(opened({"apex_v2": [sig(COIN, "SHORT", t=at(h))]}, at(h))["open"]) for h in (2, 6, 10, 14, 18, 22)] == [1, 0, 1, 0, 1, 1]
       and [len(opened({"apex_v2": [sig(COIN, "LONG", t=at(h))]}, at(h))["open"]) for h in (2, 6, 10, 14, 18, 22)] == [0, 0, 0, 0, 0, 1])

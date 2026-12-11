@@ -89,7 +89,8 @@ DEMO_FEED: list = []          # 🎮 desk seats offered to the demo (newest last
 # for the side and the window. GEN 24, for a revert: coins {"leg2_prime", "prime_trig"}, stocks {"elite_star",
 # "go_revived", "trig_strong"}.
 DEMO_FEED_COIN: set = {"leg2_prime", "prime_trig", "elite_confirm", "go_revived", "elite_star", "apex_v2",
-                       "trig_strong_kr"}
+                       "trig_strong_kr",
+                       "star_takenow"}      # 2026-12-11: seats only in a window the 70% rule added to the list
 DEMO_FEED_STOCK: set = {"elite_star", "go_revived", "trig_strong", "elite_confirm", "trig_strong_kr"}
 DEMO_FEED_TIERS: set = DEMO_FEED_STOCK   # the GEN 21–22 name (stock tiers), kept for callers
 DEMO_FEED_KEEP = 200          # entries kept (60 while the feed was stock names only)

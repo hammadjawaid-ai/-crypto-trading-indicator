@@ -1123,8 +1123,13 @@ trigger x kronos bell for stocks and deploy and also for coins".
   word ("as per the time stamps and win rates above 70% that goes to the telegram bells only … for stocks and coins
   both even if its thin"), its windows at 70% or more won since 17 Nov on the 9 Dec ledger: stocks, longs and shorts
   01–05 / 05–09 / 09–13 / 13–17 / 17–21 · coins, longs 05–09 / 13–17 / 17–21 / 21–01 · coins, shorts 01–05 / 05–09 /
-  09–13 / 17–21 / 21–01 (17–21 by win rate, 73% on 15, with a losing average: its light is 🟡). A silent window
-  comes back by itself at 70%+ (the 70% rule, below).
+  09–13 / 17–21 / 21–01 (17–21 by win rate, 73% on 15, with a losing average: its light is 🟡). An hour later,
+  asked whether the four windows under 70% stay silent, he answered "Ring them yellow": stock longs 21–01 (50% on
+  4, light 🔴: the lights are as before), coin longs 01–05 (67% on 18) and 09–13 (63% on 19) and coin shorts 13–17
+  (64% on 14), all three 🟡, are back on. **As it stands: every window on stocks longs and on coins both sides;
+  stocks shorts 01–05 / 05–09 / 09–13 / 13–17 / 17–21** (21–01 holds no trade and joins at its first 70%+ read).
+  A bell listed in all six windows is a windowed bell (`tg_roster.DAY_AS_WINDOWS`): its card ends with the 🕐 line
+  and light of the window it rang in, and the 📋 list prints its six windows each with its own light.
 - **Switches**: `TG_TRIG_KR_STOCK` and `TG_TRIG_KR_COIN`, one a class, both on, both on the Bells page.
 - **One bell a fire**: a stock fire that rings as the 💥🔮 bell does not also ring the plain 💥 stock strong trigger
   bell (`_kr_rang`). If the 💥🔮 send fails, the plain bell still goes in its listed windows.
@@ -1148,6 +1153,10 @@ streams", then, asked whether a window also goes silent by itself under 70%: "no
 changed to yellow that is now. Deploy, 1. if the silent time stamps and no trade increases 70% and above it should be
 added to the telegram 2. it should have yellow if it falls under 70% this for every stream" (read as: it does not go
 silent, its light shows it).
+
+**The 📋 list can outgrow one message.** The list only grows under this rule and Telegram takes 4,096 characters a
+message, so a class whose message passes `tg_roster.LIST_MAX` (3,600) goes out as two: its longs, then a
+"· continued" message with its shorts (`green_list_card`; the worker sends the parts in order).
 
 - **What joins**: any window that is not on the list, of every bell the Monday check walks (`CHECK_BELLS`: on stocks
   conviction revival, strong trigger, strong trigger × Kronos, star, confirmed entry; on coins second leg × PRIME,
@@ -1209,7 +1218,16 @@ cannot be left off the demo unnoticed):
 | class | streams |
 |---|---|
 | stocks | conviction revival · strong trigger · elite star (every fire) · confirmed entry · strong trigger × Kronos |
-| coins | second leg × PRIME · PRIME × strong trigger · confirmed entry · conviction revival · the gated star · APEX V2 (both sides) · strong trigger × Kronos |
+| coins | second leg × PRIME · PRIME × strong trigger · confirmed entry · conviction revival · the gated star · APEX V2 (both sides) · strong trigger × Kronos · star × take-now (11 Dec, only in a window the 70% rule added) |
+
+**11 Dec: the demo follows every list change of that day** (user: "also these changes to demo seats and demo trading
+as well"). The demo reads the list live (`tg_roster.demo_green` → `green_ok`), so with no demo code it seats second
+leg × PRIME and strong trigger × Kronos in the windows that ring, and any window the ➕ 70% rule adds. The one gap
+was ⭐✅🔥 star × take-now: the rule can add its windows, he never listed the bell, and the demo had no seat for it.
+It is on the coin roster, the desk feed and the ladder now (`ROSTER`, `shadow_trader.DEMO_FEED_COIN`, `CLASS_W`
+102, the last rung; 10x, the 85% close, no Kronos exit, like every stream) and opens nothing until one of its
+windows joins. `tg_roster.demo_roster` now counts every bell the rule walks (`CHECK_BELLS`), so a bell the rule
+can add cannot be left off the demo. No reset: the GEN 25 book, bank and history are untouched.
 
 **What changed against GEN 24.** `LIGHT_RULE = False` (the list is his own choice of windows and replaces the light;
 `True` puts the light back on top of the list). `SIDE_ONLY = {}` (APEX V2 longs seat in 21–01 as the list says). The

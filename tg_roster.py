@@ -230,9 +230,12 @@ DEMO_BELL = {"elite_star": "elite_star", "star_go": "elite_star", "elite_confirm
 # 🎮 GEN 25 (user 2026-12-10: "can we change the demo seats to the same as we have for telegram"): the demo's stream →
 # the entry bell on the green list it seats with (demo_green). APEX V2 is two bells, one a side, so demo_green picks
 # it by the side. The ⭐ star's GO is not here: it is offered only for a star the phone heard, and only ever adds.
+# 2026-12-11 (user, after the 70% rule and the Kronos windows went to Telegram: "also these changes to demo seats and
+# demo trading as well"): ⭐✅🔥 star × take-now is on the map too. It is the one bell the 70% rule walks that the
+# demo could not seat: he never listed it, so it rings (and seats) only in a window the rule added.
 DEMO_GREEN = {"elite_star": "elite_star", "elite_confirm": "elite_confirm", "go_revived": "conv_revival",
               "leg2_prime": "leg2_prime", "prime_trig": "prime_trig", "trig_strong": "trig_strong",
-              "trig_strong_kr": "trig_kr"}
+              "trig_strong_kr": "trig_kr", "star_takenow": "star_takenow"}
 _BELL_CACHE: dict = {}
 
 
@@ -366,6 +369,27 @@ INFO_SIMPLE = True
 # two-line 📊 block with the ✅ / ⚠️ mark (green_line).
 INFO_LIGHTS = True
 ALL_DAY = frozenset(WINDOWS)
+# 💡 2026-12-11 (user, asked whether the Kronos windows under 70% stay silent: "Ring them yellow"): a bell listed in
+# all six windows is a windowed bell like any other. Its card ends with the 🕐 line and light of the window it rang
+# in, the 📋 list prints the six windows each with its own light, the Monday check reads each window, and the
+# demo's seat light is its window's. False = the reading of 9–10 Dec: one "rings every hour" line with the side's
+# whole record and no window light.
+DAY_AS_WINDOWS = True
+# 📏 the 📋 list is one Telegram message a class (4,096 characters at most). The list only grows under the 70% rule,
+# so a class whose message passes this length goes out as two: its longs, then its shorts.
+LIST_MAX = 3600
+
+
+def _whole_day(wins) -> bool:
+    """True when a bell prints one whole-day line in place of its window's own (see DAY_AS_WINDOWS)."""
+    return wins == ALL_DAY and not DAY_AS_WINDOWS
+
+
+def _tg_len(text) -> int:
+    """A message's length as Telegram counts it (UTF-16 units)."""
+    return len(str(text).encode("utf-16-le")) // 2
+
+
 GREEN: dict = {
     ("stock", "LONG"): {"conv_revival": frozenset({"01–05", "05–09", "13–17"}),
                         "trig_strong": frozenset({"01–05", "05–09", "13–17"}),
@@ -381,7 +405,13 @@ GREEN: dict = {
                         # 09–13 (63% on 19), coin shorts 13–17 (64% on 14). Coin shorts 17–21 is on by its win
                         # rate (73% on 15) with a losing average (−0.06R): its light is 🟡. A silent window comes
                         # back by itself at 70%+ (the 70% rule below).
-                        "trig_kr": frozenset({"01–05", "05–09", "09–13", "13–17", "17–21"})},
+                        # 2026-12-11, an hour later (user, asked whether the four windows under 70% stay silent:
+                        # "Ring them yellow"): the four are back on and ring with their own light: stock longs
+                        # 21–01 (50% on 4: its light is 🔴, the lights are as before, 🟡 from 60 to 70%), coin
+                        # longs 01–05 and 09–13 and coin shorts 13–17 (all three 🟡). Stock shorts 21–01 holds no
+                        # trade: it stays silent and joins at its first 70%+ read. So the bell is on every window
+                        # but that one, and each window prints its own light (DAY_AS_WINDOWS).
+                        "trig_kr": ALL_DAY},
     ("stock", "SHORT"): {"conv_revival": frozenset({"01–05", "13–17", "21–01"}),
                          "trig_strong": frozenset({"09–13"}),
                          "elite_confirm": frozenset({"09–13", "21–01"}),
@@ -394,7 +424,7 @@ GREEN: dict = {
     # shorts 01–05 and 05–09 (no trade), 17–21 (1 of 2). Told to him: 20 trades in all, every window thin. From 9 Dec
     # until this it rang every hour on both sides ("We should have second leg x prime stream overall").
     ("coin", "LONG"): {"leg2_prime": frozenset({"01–05", "05–09", "17–21", "21–01"}),
-                       "trig_kr": frozenset({"05–09", "13–17", "17–21", "21–01"}),          # 💥🔮 2026-12-11, as above
+                       "trig_kr": ALL_DAY,          # 💥🔮 2026-12-11: every window, each with its own light ("Ring them yellow")
                        "conv_revival": frozenset({"13–17", "21–01"}),
                        "elite_star": frozenset({"21–01"}),                    # the gated star
                        "prime_trig": frozenset({"21–01", "01–05"}),
@@ -402,7 +432,7 @@ GREEN: dict = {
                        # apex v2 we deploy 01-05, 09-13, 17-21 and 21-01 · longs 21-01 only"): every APEX V2 fire
                        "apex_v2_long": frozenset({"21–01"})},
     ("coin", "SHORT"): {"leg2_prime": frozenset({"09–13", "13–17", "21–01"}),     # 🔥🥇 2026-12-11, as above
-                        "trig_kr": frozenset({"01–05", "05–09", "09–13", "17–21", "21–01"}),   # 💥🔮 2026-12-11, as above
+                        "trig_kr": ALL_DAY,   # 💥🔮 2026-12-11, as above
                         "prime_trig": frozenset({"01–05", "05–09", "09–13", "21–01"}),
                         "conv_revival": frozenset({"09–13", "21–01"}),
                         "elite_confirm": frozenset({"21–01"}),
@@ -617,7 +647,7 @@ def green_cell(key, symbol, side, ts: float, now: float | None = None):
     if not rows:
         return None
     sd = str(side or "").upper()
-    if green_windows(key, symbol, side) == ALL_DAY:
+    if _whole_day(green_windows(key, symbol, side)):
         return _cell(r for s, _, r in rows if s == sd)
     win = tg_cells.window_of(float(ts))
     return _cell(r for s, o, r in rows if s == sd and tg_cells.window_of(o) == win)
@@ -703,7 +733,7 @@ def green_line(key, symbol, side, now: float | None = None, window_ts: float | N
         if k in GREEN_FOLLOW:
             return _follow_line(k, stock, sd, win, now)
         wins = green_windows(k, symbol, sd)
-        where = "every hour" if wins == ALL_DAY else f"{win} PKT"
+        where = "every hour" if _whole_day(wins) else f"{win} PKT"
         listed = bool(wins) and (wins == ALL_DAY or win in wins)
         head = (f"📊 {'stock' if stock else 'coin'} {sd.lower()}s · {where}"
                 + (" · on your list" if listed else f" · rings only at {GREEN_BAR:.0f}%+" if k in GREEN_LIVE else ""))
@@ -773,8 +803,8 @@ def record_block(key, symbol, side, now: float | None = None, window_ts: float |
         if bef:
             out.append(f"⏪ before the stop change: {bar_light(bef)} {who} {_rec(bef)}")
         out.append(f"⏩ {'dip entries ' if k in GREEN_FOLLOW else ''}after the stop change ({RULE_SINCE_LABEL}): {bar_light(aft)} {who} {_rec(aft)}"
-                   + (" · rings every hour, on your list" if wins == ALL_DAY else ""))
-        if wins != ALL_DAY:
+                   + (" · rings every hour, on your list" if _whole_day(wins) else ""))
+        if not _whole_day(wins):
             wc = _cell(r for o, r in mine if o >= RULE_SINCE_TS and tg_cells.window_of(o) == win)
             out.append(f"🕐 {win} PKT" + ((" · on your list" + ("" if win in green_own(k, symbol, sd) else " ➕")) if win in wins else "")
                        + f": {bar_light(wc)} " + (_rec(wc) if wc else "no trade here yet"))
@@ -877,7 +907,7 @@ def green_check_cells(now: float | None = None):
                 mine = [(o, r) for s, o, r in rows if s == sd]
                 wins = listed.get(key, frozenset()) | _added_windows(cls, sd, key)      # ➕ joined windows are listed
                 who = f"{cls} {sd.lower()}s · " + ("gated star" if (name == "elite_star" and cls == "coin") else CHECK_NAME[name])
-                if wins == ALL_DAY:
+                if _whole_day(wins):
                     c = _cell(r for _, r in mine)
                     if not c:
                         empty += 1
@@ -975,7 +1005,8 @@ def green_list_tag() -> str:
 
 def green_list_card(now: float | None = None) -> list:
     """📋 [stocks message, coins message]: what rings, with the light and the record of every ringing window, read
-    live from the desk. Each is one Telegram message. Never raises ([] on an error)."""
+    live from the desk. Each is one Telegram message; a class whose message would pass LIST_MAX goes out as two,
+    its longs and then its shorts. Never raises ([] on an error)."""
     try:
         now = time.time() if now is None else float(now)
         stamp = f"{time.strftime('%a %d %b', time.gmtime(now + 5 * 3600))} · {_hm(now)} PKT"
@@ -986,8 +1017,10 @@ def green_list_card(now: float | None = None) -> list:
 
         out = []
         for cls, head in (("stock", "🏦 STOCKS"), ("coin", "🪙 COINS")):
-            body, cells, thin, plus = [], 0, 0, 0
+            body, cells, thin, plus, mid = [], 0, 0, 0, 0
             for sd, mark in (("LONG", "🔺"), ("SHORT", "🔻")):
+                if sd == "SHORT":
+                    mid = len(body)                 # where the shorts begin (a message too long is cut here)
                 listed = GREEN.get((cls, sd), {})
                 part = []
                 for key in LIST_ORDER[cls]:
@@ -998,11 +1031,11 @@ def green_list_card(now: float | None = None) -> list:
                     mine = [(o, r) for s, o, r in (_green_rows(key, cls == "stock", now) or []) if s == sd]
                     day = _cell(r for _, r in mine)
                     name = LIST_NAME.get(key, f"*{key}*") + (" (gated)" if (key == "elite_star" and cls == "coin") else "")
-                    if wins == ALL_DAY:
+                    if _whole_day(wins):
                         part += [f"{name} · rings every hour", f"• all 24h: {rec(day)}"]
                         cells, thin = cells + 1, thin + (1 if (not day or day[2] < tg_cells.THIN_N) else 0)
                         continue
-                    part.append(f"{name} · rings " + ", ".join(w for w in WINDOWS if w in wins))
+                    part.append(f"{name} · rings " + ("every hour" if wins == ALL_DAY else ", ".join(w for w in WINDOWS if w in wins)))
                     for w in WINDOWS:
                         if w in wins:
                             c = _cell(r for o, r in mine if tg_cells.window_of(o) == w)
@@ -1023,7 +1056,11 @@ def green_list_card(now: float | None = None) -> list:
                      f"⚠️ {thin} of {cells} ringing windows hold under {tg_cells.THIN_N} trades (thin): too few to trust yet"]
             if plus:
                 lines.append(f"➕ {plus} joined by {'itself' if plus == 1 else 'themselves'} on reaching {bar}+")
-            out.append("\n".join(lines + body))
+            if _tg_len("\n".join(lines + body)) > LIST_MAX and 0 < mid < len(body):
+                out.append("\n".join(lines + body[:mid]))
+                out.append("\n".join([f"📋 *YOUR GREEN LIST · {head}* · continued"] + body[mid:]))
+            else:
+                out.append("\n".join(lines + body))
         if out:
             out[-1] += ("\n\n" + (f"A silent window joins by itself once it reads {bar}+ won (➕). Nothing leaves the list without your word: "
                                    f"under {bar} a window keeps ringing and its light shows it. " if AUTO_ADD
@@ -1155,11 +1192,15 @@ def demo_green(src, symbol, side, ts):
 
 def demo_roster() -> dict:
     """📋 GEN 25 -> {"coin": {desk tiers}, "stock": {desk tiers}}: the desk tiers whose entry bell is on the green
-    list for that class, on either side. The demo's two rosters and the desk's demo feed must equal this (guard
+    list for that class, on either side, and (11 Dec) the tier of every bell the 70% rule can add to it. The demo's
+    two rosters and the desk's demo feed must equal this (guard
     .demo_gen25_test.py), so a bell added to the list cannot be left off the demo unnoticed."""
     out = {"coin": set(), "stock": set()}
     for (cls, _sd), bells in GREEN.items():
         out[cls].update(BELL_TIER[k] for k in bells)
+    if AUTO_ADD:                # ➕ a bell the 70% rule can add (every bell it walks) has its seat ready on the demo
+        for cls, names in CHECK_BELLS.items():
+            out[cls].update(BELL_TIER["apex_v2_short" if n == "apex_v2" else n] for n in names)
     return out
 
 

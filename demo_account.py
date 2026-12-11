@@ -249,8 +249,11 @@ STOCKS_ONLY = False           # GEN 23: coins and stocks (GEN 21–22: True, sto
 # GEN 25 (user 2026-12-10: "the same as we have for telegram"): every desk tier with a bell on the green list, by
 # class (tg_roster.demo_roster; the guard holds the two equal). GEN 24, for a revert: {"coin": ("leg2_prime",
 # "prime_trig"), "stock": ("go_revived", "trig_strong", "elite_star")}.
+# 2026-12-11 (user, after the 70% rule went to Telegram: "also these changes to demo seats and demo trading as well"):
+# star_takenow is back on the coin roster. Its bell is not on his list, so it seats only in a window the 70% rule
+# added (tg_roster.green_added), the same window that rings; until one joins it opens nothing.
 ROSTER: dict = {"coin": ("leg2_prime", "prime_trig", "elite_confirm", "go_revived", "elite_star", "apex_v2",
-                         "trig_strong_kr"),
+                         "trig_strong_kr", "star_takenow"),
                 "stock": ("go_revived", "trig_strong", "elite_star", "elite_confirm", "trig_strong_kr")}
 STAR_GATED_COIN = True        # a coin star seats only when the gate passed it (the star bell's own rule on coins)
 STAR_GATE_PASS: set = {"pass", "1317-pass"}
@@ -708,6 +711,7 @@ CLASS_W = {"go_revived": 110,     # 💎⚡ CONVICTION REVIVAL (GO)             
            "elite_confirm": 105,  # 💎✅ CONFIRMED ENTRY                      both classes (GEN 25)
            "trig_strong_kr": 104,  # 💥🔮 STRONG TRIGGER × KRONOS             both classes (GEN 25)
            "apex_v2": 103,        # 🏆 APEX V2, every fire                    coins, both sides (GEN 25)
+           "star_takenow": 102,   # ⭐✅🔥 STAR × TAKE NOW                     coins, only in a window the 70% rule added (11 Dec)
            "star_go": 100}        # add-only (ADD_ONLY): the ⭐ star's GO FAST / GO LATE, never a seat
 # 🪑 SPARE-SEAT RULE: a listed stream may open only while at least
 # this many seats stay free after it, so the priority three always
