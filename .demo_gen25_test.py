@@ -167,8 +167,9 @@ check("the confirmed entry is back: stocks longs 09–13 / 13–17 / 21–01 and
 check("the conviction revival seats on coins again in its windows (longs 13–17 / 21–01), and a star's revival opens no seat on either class",
       [len(opened({"go_revived": [sig(COIN, t=at(h))]}, at(h))["open"]) for h in (2, 6, 10, 14, 18, 22)] == [0, 0, 0, 1, 0, 1]
       and ranked({"go_revived": [sig(COIN, star=True)]}) == [] and ranked({"go_revived": [sig(STK, star=True)]}) == [])
-check("second leg × PRIME seats all day on a coin, PRIME × strong trigger in its windows (longs 21–01 / 01–05)",
-      all(len(opened({"leg2_prime": [sig(COIN, t=at(h))]}, at(h))["open"]) == 1 for h in HOUR.values())
+check("second leg × PRIME seats in its listed windows (11 Dec: longs 01–05 / 05–09 / 17–21 / 21–01, shorts 09–13 / 13–17 / 21–01), PRIME × strong trigger in its own (longs 21–01 / 01–05)",
+      [len(opened({"leg2_prime": [sig(COIN, t=at(h))]}, at(h))["open"]) for h in (2, 6, 10, 14, 18, 22)] == [1, 1, 0, 0, 1, 1]
+      and [len(opened({"leg2_prime": [sig(COIN, "SHORT", t=at(h))]}, at(h))["open"]) for h in (2, 6, 10, 14, 18, 22)] == [0, 0, 1, 1, 0, 1]
       and [len(opened({"prime_trig": [sig(COIN, t=at(h))]}, at(h))["open"]) for h in (2, 6, 10, 14, 18, 22)] == [1, 0, 0, 0, 0, 1])
 check("the fire's window decides, not the clock: a 00:50 fire offered at 01:10 keeps its 21–01 window",
       len(opened({"elite_star": [sig(STK, t=at(0, 50))]}, at(1, 10))["open"]) == 1)

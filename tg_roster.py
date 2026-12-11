@@ -379,7 +379,14 @@ GREEN: dict = {
                          "trig_strong": frozenset({"09–13"}),
                          "elite_confirm": frozenset({"09–13", "21–01"}),
                          "trig_kr": ALL_DAY},
-    ("coin", "LONG"): {"leg2_prime": ALL_DAY,
+    # 🔥🥇 2026-12-11 (user, on the table of second leg × PRIME by PKT window since 17 Nov: "just deploy even if thin
+    # only the ones for second leg x prime for the time staps that are 70% and above after 17th number first mark me
+    # here and then we take these time stamps to telegram accordingly for second leg x prime"): the bell rings in the
+    # windows that stood at 70% or more on the 9 Dec ledger, marked to him first: longs 01–05 (1 trade), 05–09 (1),
+    # 17–21 (3), 21–01 (6); shorts 09–13 (4), 13–17 (1), 21–01 (1). Silent: longs 09–13 (no trade), 13–17 (0 of 1);
+    # shorts 01–05 and 05–09 (no trade), 17–21 (1 of 2). Told to him: 20 trades in all, every window thin. From 9 Dec
+    # until this it rang every hour on both sides ("We should have second leg x prime stream overall").
+    ("coin", "LONG"): {"leg2_prime": frozenset({"01–05", "05–09", "17–21", "21–01"}),
                        "trig_kr": ALL_DAY,
                        "conv_revival": frozenset({"13–17", "21–01"}),
                        "elite_star": frozenset({"21–01"}),                    # the gated star
@@ -387,7 +394,7 @@ GREEN: dict = {
                        # 🏆 the night of 9 Dec, after the APEX V2 tables since the stop change (user: "coins short
                        # apex v2 we deploy 01-05, 09-13, 17-21 and 21-01 · longs 21-01 only"): every APEX V2 fire
                        "apex_v2_long": frozenset({"21–01"})},
-    ("coin", "SHORT"): {"leg2_prime": ALL_DAY,
+    ("coin", "SHORT"): {"leg2_prime": frozenset({"09–13", "13–17", "21–01"}),     # 🔥🥇 2026-12-11, as above
                         "trig_kr": ALL_DAY,
                         "prime_trig": frozenset({"01–05", "05–09", "09–13", "21–01"}),
                         "conv_revival": frozenset({"09–13", "21–01"}),

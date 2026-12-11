@@ -998,7 +998,8 @@ buzz a little more precise there are too many green red yellow, so keep it very 
 - **The list (`tg_roster.GREEN`), exactly as he gave it.** Stocks, longs: conviction revival 01–05 / 05–09 / 13–17 ·
   strong trigger 01–05 / 05–09 / 13–17 · star 21–01 / 09–13 · confirmed entry 09–13 / 13–17 / 21–01. Stocks, shorts:
   conviction revival 01–05 / 13–17 / 21–01 · strong trigger 09–13 · confirmed entry 09–13 / 21–01. Coins: second leg
-  × PRIME every hour, both sides. Coins, longs: conviction revival 13–17 / 21–01 · gated star 21–01 · PRIME × strong
+  × PRIME longs 01–05 / 05–09 / 17–21 / 21–01, shorts 09–13 / 13–17 / 21–01 (since 11 Dec, on his word: its windows
+  at 70% or more since 17 Nov, each 1 to 6 trades; every hour before that). Coins, longs: conviction revival 13–17 / 21–01 · gated star 21–01 · PRIME × strong
   trigger 21–01 / 01–05. Coins, shorts: PRIME × strong trigger 01–05 / 05–09 / 09–13 / 21–01 · conviction revival
   09–13 / 21–01 · confirmed entry 21–01 · gated star 09–13. The window is the PKT window of the bell.
 - **The gate.** `agent_worker._green(key, symbol, side)` is asked last at every entry bell's send site (12 sites),
