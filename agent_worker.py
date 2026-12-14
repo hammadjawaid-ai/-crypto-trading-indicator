@@ -2699,6 +2699,33 @@ def _demo_instant(feed):
 shadow_trader.DEMO_HOOK = _demo_instant
 
 
+def _tp1_touch(symbol, long_side, tp1, since, now=None) -> tuple:
+    """⏱ When TP1 first printed after a bell that rang at `since` -> (unix time, placed?). The 🏦 TP1 HIT watch walks
+    the 1h candles that open after the bell, so it can see a print up to an hour late; this walks the 5m candles that
+    opened at or after the bell and returns the close of the first one whose high / low reached TP1 (good to about
+    five minutes), never later than now. placed? is False when that time is only a ceiling: the frame does not reach
+    back to the bell, no candle in it printed TP1, or the fetch failed (then the time is now). The ping says 'under'
+    for a ceiling. Never raises. User 2026-12-14: "for tp hit on telegram also mention what time it took to reach
+    the tp that will be great. deploy that only"."""
+    now = time.time() if now is None else float(now)
+    try:
+        since, tp1 = float(since), float(tp1)
+        n = int((now - since) // 300) + 3
+        if since > 0 and tp1 > 0 and now > since and n <= 1000:
+            df = binance_client.get_klines(symbol, "5m", limit=max(n, 12))
+            hi, lo, idx = df["high"].to_numpy(), df["low"].to_numpy(), df.index
+            covered = len(df) > 0 and idx[0].timestamp() <= since + 300.0
+            for i in range(len(df)):
+                t0 = idx[i].timestamp()
+                if t0 < since:
+                    continue
+                if (hi[i] >= tp1) if long_side else (lo[i] <= tp1):
+                    return min(now, t0 + 300.0), bool(covered)
+    except Exception:
+        pass
+    return now, False
+
+
 def _rule_card(text, sig, key=None):
     """🛡 the entry bell's text with its SL swapped to the stop rule's (coins 4h, stocks 15m) and the 🛡 line added
     (tg_roster.rule_card on stop_rule.for_signal). The signal and its gate keep the plan stop. On any miss the
@@ -9080,8 +9107,18 @@ def cycle() -> None:
                     # it used to have before only for tp1 hit telegram notifications"): the streams with their fire
                     # times are on their own "from:" line again, and the plan on the line under it, as the ping read
                     # before the 7 Nov concise pass squeezed both into one line. Header and record line unchanged.
+                    # ⏱ 2026-12-14 (user: "for tp hit on telegram also mention what time it took to reach the tp that
+                    # will be great. deploy that only"): one line under the header, how long after THIS bell (the one
+                    # whose plan is on the "fire entry" line) TP1 first printed, read on 5m candles (_tp1_touch), and
+                    # the bell's PKT time. Nothing else on the ping moves; a miss leaves the ping as it was.
+                    _rg_took = ""
+                    try:
+                        _rg_hit_at, _rg_hit_ok = _tp1_touch(_rg_sym, _rg_long, _rg_tp1, _rg_ts)
+                        _rg_took = tg_roster.ping_took(_rg_ts, _rg_hit_at, _rg_hit_ok)
+                    except Exception as _rg_took_exc:
+                        print("  tp1 took line error:", _rg_took_exc, flush=True)
                     ok, _ = tg.send(
-                        f"🏦 *{_rg_b2} {_rg_side} · TP1 HIT `{_rg_tp1:g}` · BANK 100%*\n"
+                        f"🏦 *{_rg_b2} {_rg_side} · TP1 HIT `{_rg_tp1:g}` · BANK 100%*{_rg_took}\n"
                         f"from: {_rg_from or tg_roster.LABEL.get(_rg_src) or TP1_STREAMS.get(_rg_src, _rg_src)}\n"
                         f"fire entry `{_rg_ent:g}` · SL `{_rg_stp:g}` · TP1 `{_rg_tp1:g}`"
                         + tg_roster.ping_stamp(_rg_src, _rg_sym, _rg_side, _rg_ts))   # 🕐 the bell's own cell: the stock line for a stock, the coin cell for a coin (2026-11-17); a coin bell with no cell of its own prints its live ⏪ / ⏩ record (2026-11-23)

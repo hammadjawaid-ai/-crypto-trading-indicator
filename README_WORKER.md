@@ -874,6 +874,13 @@ but have the information that is adjusted accordingly".
   instead of nothing (`tg_roster.ping_stamp`). Same evening he asked whether the win rates can update by themselves as
   trades close: they do, on every entry bell and on these pings, read from the desk as the message goes out.
 
+- **🏦 TP1 HIT ping: how long it took (2026-12-14).** User: "for tp hit on telegram also mention what time it took to
+  reach the tp that will be great. deploy that only". One line under the header: `⏱ took 3h 20m to reach TP1 ·
+  signal 13:01 PKT`: the span from the bell whose plan the ping prints to the first 5m candle that printed TP1
+  (`agent_worker._tp1_touch`, good to about five minutes; the 1h watch itself can see a print up to an hour
+  late), in the Demo page's words (`tg_roster.took_span` = `demo_view._span`). When the 5m frame cannot place
+  the print the line says `took under …` and runs to the ping. Nothing else on the ping moved. Guard
+  `.tp1_took_test.py`.
 - **🏦 TP1 HIT ping: the live ⏪ / ⏩ record under every ping (2026-11-23 night).** User: "for every closed trades
   can it update it by itself with me not building the backup … can the telegram notification do it after the closed
   trades and update the win rates as per the streams by themselves" · "Yes, add them". `tg_roster.ping_stamp` prints

@@ -1586,6 +1586,36 @@ def bell_row(key: str, sig: dict) -> dict:
     return row
 
 
+def took_span(seconds) -> str:
+    """A span of seconds as the Demo page's 'took' column prints it (demo_view._span): '4m' · '3h 20m' · '2d 4h'."""
+    m = int(max(0.0, float(seconds)) // 60)
+    if m < 60:
+        return f"{m}m"
+    h, m = divmod(m, 60)
+    if h < 24:
+        return f"{h}h {m:02d}m"
+    d, h = divmod(h, 24)
+    return f"{d}d {h}h"
+
+
+def ping_took(bell_ts, hit_ts, exact: bool = True) -> str:
+    """'\\n⏱ …' for the 🏦 TP1 HIT ping (user 2026-12-14: "for tp hit on telegram also mention what time it took to
+    reach the tp that will be great. deploy that only"): how long after the bell rang TP1 first printed, and the
+    bell's own PKT time. `exact` False = the print could not be placed on the 5m candles (agent_worker._tp1_touch), so
+    the span runs to the ping itself and the line says 'under'. '' when the two times give no span: the ping then
+    reads as it did before."""
+    try:
+        bell_ts, hit_ts = float(bell_ts), float(hit_ts)
+        span = hit_ts - bell_ts
+        if bell_ts <= 0 or not span > 0:
+            return ""
+        if span < 60:
+            return f"\n⏱ took under 1m to reach TP1 · signal {_hm(bell_ts)} PKT"
+        return f"\n⏱ took {'' if exact else 'under '}{took_span(span)} to reach TP1 · signal {_hm(bell_ts)} PKT"
+    except Exception:
+        return ""
+
+
 def ping_stamp(key, symbol, side, ts: float) -> str:
     """'\\n…' under a 🏦 TP1 HIT ping: the bell's own record line as before (the stock line for a stock, the bell's
     🕐 crypto cell for a coin, nothing where the bell has no cell), THEN the bell's live ⏪ / ⏩ record, read from the
