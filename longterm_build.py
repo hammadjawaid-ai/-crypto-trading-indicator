@@ -37,18 +37,25 @@ S.headers.update({"User-Agent": "Mozilla/5.0 (research script)"})
 N = NormalDist()
 CRYPTO = {"INJ": "INJUSDT", "SOL": "SOLUSDT", "NEAR": "NEARUSDT", "SUI": "SUIUSDT", "AVAX": "AVAXUSDT", "UNI": "UNIUSDT", "ARB": "ARBUSDT",
           "WLD": "WLDUSDT", "TAO": "TAOUSDT", "HYPE": "HYPEUSDT", "ONDO": "ONDOUSDT", "LINK": "LINKUSDT", "QNT": "QNTUSDT",   # added 2026-11-15
+          "ZEC": "ZECUSDT", "ENA": "ENAUSDT", "STRK": "STRKUSDT", "DASH": "DASHUSDT", "ALGO": "ALGOUSDT", "AAVE": "AAVEUSDT",  # added 2026-12-30
           "BTC": "BTCUSDT"}
 PERP_HISTORY = {"HYPEUSDT", "ONDOUSDT"}   # the perpetual feed goes back further than spot for these (May 2025 / Jan 2024)
 STOCKS = {"SNDK": "SNDK", "NVDA": "NVDA", "AVGO": "AVGO", "MRVL": "MRVL", "QQQ": "QQQ", "SOXX": "SOXX"}
 NAMES = {"INJ": "Injective", "SOL": "Solana", "NEAR": "NEAR Protocol", "SUI": "Sui", "AVAX": "Avalanche", "UNI": "Uniswap", "ARB": "Arbitrum",
          "WLD": "Worldcoin", "TAO": "Bittensor", "HYPE": "Hyperliquid", "ONDO": "Ondo", "LINK": "Chainlink", "QNT": "Quant",
+         "ZEC": "Zcash", "ENA": "Ethena", "STRK": "Starknet", "DASH": "Dash", "ALGO": "Algorand", "AAVE": "Aave",
          "SNDK": "SanDisk", "NVDA": "Nvidia", "AVGO": "Broadcom", "MRVL": "Marvell", "BTC": "Bitcoin", "QQQ": "Nasdaq 100 (QQQ)", "SOXX": "Semiconductors (SOXX)"}
-PICKS = ["INJ", "SOL", "NEAR", "SNDK", "NVDA", "AVGO", "SUI", "AVAX", "UNI", "ARB", "WLD", "TAO", "HYPE", "ONDO", "LINK", "QNT"]
+PICKS = ["INJ", "SOL", "NEAR", "SNDK", "NVDA", "AVGO", "SUI", "AVAX", "UNI", "ARB", "WLD", "TAO", "HYPE", "ONDO", "LINK", "QNT",
+         "ZEC", "ENA", "STRK", "DASH", "ALGO", "AAVE"]
 CG = {"INJ": "injective-protocol", "SOL": "solana", "NEAR": "near", "SUI": "sui", "AVAX": "avalanche-2", "UNI": "uniswap", "ARB": "arbitrum", "BTC": "bitcoin",
-      "WLD": "worldcoin-wld", "TAO": "bittensor", "HYPE": "hyperliquid", "ONDO": "ondo-finance", "LINK": "chainlink", "QNT": "quant-network"}
-LLAMA_CHAIN = {"INJ": "Injective", "SOL": "Solana", "NEAR": "Near", "SUI": "Sui", "AVAX": "Avalanche", "ARB": "Arbitrum", "HYPE": "Hyperliquid L1"}
+      "WLD": "worldcoin-wld", "TAO": "bittensor", "HYPE": "hyperliquid", "ONDO": "ondo-finance", "LINK": "chainlink", "QNT": "quant-network",
+      "ZEC": "zcash", "ENA": "ethena", "STRK": "starknet", "DASH": "dash", "ALGO": "algorand", "AAVE": "aave"}
+LLAMA_CHAIN = {"INJ": "Injective", "SOL": "Solana", "NEAR": "Near", "SUI": "Sui", "AVAX": "Avalanche", "ARB": "Arbitrum", "HYPE": "Hyperliquid L1",
+               "STRK": "Starknet", "ALGO": "Algorand"}
 LLAMA_FEES = {"INJ": "injective", "SOL": "solana", "NEAR": "near", "SUI": "sui", "AVAX": "avalanche", "ARB": "arbitrum", "UNI": "uniswap",
-              "HYPE": "hyperliquid", "LINK": "chainlink", "ONDO": "ondo-finance"}
+              "HYPE": "hyperliquid", "LINK": "chainlink", "ONDO": "ondo-finance",
+              "AAVE": "aave", "ENA": "ethena", "STRK": "starknet", "ALGO": "algorand"}
+LLAMA_TVL = {"AAVE": "aave", "ENA": "ethena"}      # a protocol (not a chain): its value locked from DefiLlama
 RUNG_P = [2 / 3, 1 / 3]                # three tranches (user 2026-11-14): today, then the dips reached in about two in three and one in three six-month windows
 DIPS = [0.10, 0.15, 0.20, 0.25, 0.30, 0.40, 0.50, 0.60, 0.70]
 UPS = [0.25, 0.50, 1.00, 2.00, 4.00]
@@ -573,6 +580,11 @@ def compute(raw_dir, log=print):
             fund["UNI"]["dex30"] = x.get("total30d")
         except Exception as e:
             log("  uni", repr(e)[:80])
+        for tk, slug in LLAMA_TVL.items():
+            try:
+                fund.setdefault(tk, {})["tvl"] = cached("ll_tvl_" + slug, lambda s=slug: jget(f"https://api.llama.fi/tvl/{s}"))
+            except Exception as e:
+                log("  tvl", tk, repr(e)[:80])
     except Exception as e:
         log("FAIL llama", repr(e))
     for tk, f in fund.items():
@@ -597,7 +609,7 @@ def render_html(out, template_text):
 
 # ───────────────────────── the server's daily rebuild ─────────────────────────
 ENABLED = os.environ.get("LONGTERM_REBUILD", "1") != "0"      # set LONGTERM_REBUILD=0 in the environment to switch it off
-BUILD_VER = 4                    # bump when the workbook's shape changes: the server rebuilds at once, the page ignores older copies
+BUILD_VER = 5                    # bump when the workbook's shape changes: the server rebuilds at once, the page ignores older copies
 AFTER_CLOSE_S = 20 * 60          # build once the 00:00 UTC daily close is 20 minutes old
 RETRY_S = 2 * 3600               # after a failed try, wait this long before the next
 WARMUP_S = 15 * 60               # never during the first minutes after a start (the scanner's first pass)

@@ -4,7 +4,8 @@ The plan is FROZEN in longterm_data/plan.json: for each name, three buy tranches
 last one, and three take-profits (1.5x / 2x / 3x the plan-date price). All sixteen names were re-frozen at the
 29 Dec 2026 close (user 2026-12-30: "long term investment section can you redo as per current market dynamics"
 · "give me indicators work and methods and expectations and predicitons accordingly");
-the first plan stood at the 13 / 14 Nov 2026 closes. A name added later carries its own plan date.
+the first plan stood at the 13 / 14 Nov 2026 closes. Six more coins joined on the same 29 Dec close (user 2026-12-30:
+"add more coins to my list zec ena and strk dash algo aave"): 22 names, one plan date. A name added later carries its own plan date.
 This module walks the daily candles since each name's plan date to say which orders the market has reached,
 finds the "holds above" triggers for adding when price rises instead of dipping, labels where the live price
 sits against the fixed levels, and works out what each sell level would return. For names really held it
@@ -18,15 +19,22 @@ indicators() reads where a name stands on its own daily candles (50-day and 200-
 day change, the fall from its 52-week high) and names its trend; cycle_read() is Bitcoin's cycle clock.
 longterm_data/outlook.json holds what history says from a market like the plan date's (the entry methods side
 by side, each name's range and past results, the earlier cycles), frozen with the plan.
+
+The 30 to 50 day window (month_window, month_levels, month_walk, month_signal) is a second, shorter plan on the
+same names: two buys, a stop and two sells from one daily close, re-anchored by itself every 40 days.
+swing_read() and closing_high() are its candle reads; longterm_data/month.json holds what 40-day windows did before.
 """
 from __future__ import annotations
 
 import json
+import math
 import os
+from statistics import NormalDist
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLAN_PATH = os.path.join(HERE, "longterm_data", "plan.json")
 OUTLOOK_PATH = os.path.join(HERE, "longterm_data", "outlook.json")
+MONTH_PATH = os.path.join(HERE, "longterm_data", "month.json")
 WORKBOOK_HTML = os.path.join(HERE, "longterm_data", "workbook.html")
 WORKBOOK_PDF = os.path.join(HERE, "longterm_data", "workbook.pdf")
 PICKS_FILE = ".longterm_portfolio.json"
@@ -66,6 +74,7 @@ TREND_ORDER = ("UP", "PULLBACK", "RECOVERING", "DOWN")
 RSI_N = 14
 
 _PLAN = {"mtime": None, "plan": None}
+_N = NormalDist()
 
 
 def load_plan(path: str = PLAN_PATH) -> dict:
@@ -133,7 +142,8 @@ def landmarks(bars, price: float | None = None) -> list:
     return out
 
 
-def walk(row: dict, bars, weights=(1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0), events=None, addup: bool = False) -> dict:
+def walk(row: dict, bars, weights=(1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0), events=None, addup: bool = False, tp_fracs=None,
+         flat_stop: bool = True) -> dict:
     """Replay the plan for one name over daily bars since the plan date.
 
     row: plan entry (rungs, stop, tps). bars: iterable of (ts, high, low, close), oldest first, starting at
@@ -142,7 +152,10 @@ def walk(row: dict, bars, weights=(1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0), events=None
     stop sells everything at the stop price and ends the plan; a take-profit sells its share at its level
     when a bar's high reaches it. With addup=True a "holds above" trigger buys the lowest unfilled tranche
     at that day's close. Inside one bar the order is: dip buys, the stop, take-profits, then the add.
+    tp_fracs: the share of what is still held that each take-profit sells (default TP_FRACS).
+    flat_stop=False: a fall to the stop while nothing is held (everything bought was already sold) is not a stop.
     """
+    fr = tuple(tp_fracs) if tp_fracs else TP_FRACS
     rungs, stop, tps = row["rungs"], row["stop"], row["tps"]
     n = len(rungs)
     w = list(weights)[:n] + [0.0] * (n - len(weights))
@@ -173,7 +186,7 @@ def walk(row: dict, bars, weights=(1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0), events=None
                 bought_units += u
                 spent += w[k]
                 cash -= w[k]
-        if l <= stop:
+        if l <= stop and (flat_stop or units > 0):
             cash += units * stop
             units = 0.0
             stopped, stop_ts = True, ts
@@ -181,7 +194,7 @@ def walk(row: dict, bars, weights=(1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0), events=None
         for j, tp in enumerate(tps):
             if not sold[j] and h >= tp and units > 0:
                 sold[j], sold_ts[j] = True, ts
-                u = units * TP_FRACS[min(j, len(TP_FRACS) - 1)]
+                u = units * fr[min(j, len(fr) - 1)]
                 units -= u
                 cash += u * tp
         if addup:
@@ -366,6 +379,167 @@ def load_outlook(path: str = OUTLOOK_PATH) -> dict:
                 d = json.load(f)
             _OUTLOOK.update(mtime=mt, d=d if isinstance(d, dict) else {})
         return _OUTLOOK["d"]
+    except Exception:
+        return {}
+
+
+# ---- THE 30 TO 50 DAY WINDOW (user 2026-12-30: "a secoction in long term investment for 1 month outlook … roughly
+# 30 to 50 days … buying in two tracnhes"). One window is 40 days. Its levels come from one daily close (the
+# anchor) by a fixed rule on the name's own volatility, so nothing here is a file: every 40 days the next
+# window anchors itself on the close of the last day of the one before. ----
+MONTH_DAYS = 40                          # one window, the middle of "roughly 30 to 50 days"
+MONTH_LO, MONTH_HI = 30, 50              # his range, shown as two dates
+MONTH_BARS = {False: 40, True: 28}       # daily bars in one window: a coin trades every day, a stock about 28 sessions in 40 days
+MONTH_ANCHOR0 = 1798502400               # open of the daily candle of 29 Dec 2026 (UTC): the first window's levels come from its close
+MONTH_P_BUY2 = 0.5                       # buy 2 = the dip reached in about one in two windows with no trend
+MONTH_P_STOP = 0.15                      # the stop = the dip reached in about one in seven
+MONTH_P_SELL = (0.5, 0.25)               # sell 1 / sell 2 = the rises reached in about one in two / one in four
+MONTH_W = (0.5, 0.5)                     # two buys, half the name's money each
+MONTH_TP_FRACS = (0.5, 1.0)              # sell 1 sells half of what is held, sell 2 the rest
+MONTH_MIN_RET = {False: 180, True: 126}  # daily moves needed before a name gets levels
+# plan state for the window -> (label, chip background, chip text, meaning)
+MONTH_SIGNALS = {
+    "STRONG_BUY": ("BUY 2 ZONE", "#0b6b2e", "#ffffff", "price is at or under buy 2: the second half's level"),
+    "BUY": ("BUY 1 ZONE", "#1f9d55", "#ffffff", "price is at or under buy 1 (or within 2% above it) and above buy 2"),
+    "HOLD": ("BETWEEN", "#5b6472", "#ffffff", "price is above buy 1 and under sell 1"),
+    "TP": ("SELL ZONE", "#2a78d6", "#ffffff", "price has reached sell 1 or higher"),
+    "STOP": ("STOP HIT", "#b02a2a", "#ffffff", "price reached the stop: the window has ended for this name"),
+    "DONE": ("SOLD OUT", "#7a5cc4", "#ffffff", "both halves were bought and sell 2 sold the rest: the window has ended for this name"),
+}
+# candle structure -> (label, chip background, chip text, meaning)
+SWINGS = {
+    "RISING": ("RISING", "#1f9d55", "#ffffff", "a higher high and a higher low than the half before"),
+    "SIDEWAYS": ("SIDEWAYS", "#5b6472", "#ffffff", "neither both higher nor both lower"),
+    "FALLING": ("FALLING", "#b02a2a", "#ffffff", "a lower high and a lower low than the half before"),
+}
+
+
+def month_window(now_ts: float, k: int | None = None) -> dict:
+    """The 40-day window `now_ts` falls in (or window number k). anchor = open of the daily candle whose close
+    the levels come from; start = the first moment after that close; day = 1 … 40; lo / hi = day 30 and day 50
+    counted from the start; end = the start of the next window."""
+    span = MONTH_DAYS * 86400
+    first = MONTH_ANCHOR0 + 86400
+    if k is None:
+        k = max(0, int((float(now_ts) - first) // span))
+    anchor = MONTH_ANCHOR0 + int(k) * span
+    start = anchor + 86400
+    return {"k": int(k), "anchor": anchor, "start": start, "end": start + span, "lo": start + MONTH_LO * 86400,
+            "hi": start + MONTH_HI * 86400, "day": max(1, min(MONTH_DAYS, int((float(now_ts) - start) // 86400) + 1))}
+
+
+def month_vol(closes, stock: bool = False):
+    """The size of one daily move (standard deviation of the log changes) over the last year of closes
+    (365 for a coin, 252 sessions for a stock). None with too little history."""
+    n = 252 if stock else 365
+    c = [float(x) for x in closes][-(n + 1):]
+    r = [math.log(c[i] / c[i - 1]) for i in range(1, len(c)) if c[i] > 0 and c[i - 1] > 0]
+    if len(r) < MONTH_MIN_RET[bool(stock)]:
+        return None
+    m = sum(r) / len(r)
+    return math.sqrt(sum((x - m) ** 2 for x in r) / (len(r) - 1))
+
+
+def month_levels_from(px: float, vol_d: float, stock: bool = False) -> dict:
+    """The window's levels from the anchor close and the daily move size: buy 1 at the close, buy 2 at the dip a
+    price with no trend reaches in about one in two windows, the stop at the dip reached in about one in seven,
+    and two sells at the rises reached in about one in two and one in four. A row walk() can replay."""
+    s = float(vol_d) * math.sqrt(MONTH_BARS[bool(stock)])
+    z = lambda p: _N.inv_cdf(p / 2.0)             # a level touched with odds p inside the window sits this many window-moves away
+    px = float(px)
+    buy2, stop = px * math.exp(s * z(MONTH_P_BUY2)), px * math.exp(s * z(MONTH_P_STOP))
+    tps = [px * math.exp(-s * z(p)) for p in MONTH_P_SELL]
+    half = [px * math.exp(s * q) for q in (-0.6744897501960817, 0.6744897501960817)]     # where half of no-trend windows END between
+    units = MONTH_W[0] / px + MONTH_W[1] / buy2
+    return {"px0": px, "rungs": [px, buy2], "stop": stop, "tps": tps, "vol_d": float(vol_d), "s": s, "end_half": half,
+            "depths": [0.0, 1.0 - buy2 / px], "stop_depth": 1.0 - stop / px, "worst": units * stop - 1.0,
+            "avg_full": 1.0 / units}
+
+
+def month_levels(bars, win: dict, stock: bool = False):
+    """Levels for the window `win` from completed daily bars (ts, high, low, close), oldest first. Only bars that
+    opened before the window started are read, and the last of them has to be the anchor day itself (a stock:
+    a session in the four days up to it), or the levels would come from an older close without saying so.
+    None when that fails or the history is too short."""
+    base = [b for b in bars if float(b[0]) < win["start"]]
+    if not base:
+        return None
+    gap = win["anchor"] - float(base[-1][0])
+    if gap > (4 * 86400 if stock else 0) or gap < -86400:
+        return None
+    v = month_vol([b[3] for b in base], stock)
+    if not v:
+        return None
+    out = month_levels_from(base[-1][3], v, stock)
+    out["anchor_ts"] = float(base[-1][0])
+    return out
+
+
+def month_walk(levels: dict, bars) -> dict:
+    """Replay the two-buy window plan over the daily bars since the window started. Buy 2 waits at its dip for the
+    whole window, also after the first half was sold. "done": both halves were bought and sell 2 sold the rest, so
+    nothing is left to buy or sell; a later fall to the stop then sells nothing and is not counted as a stop."""
+    st = walk(levels, bars, weights=MONTH_W, tp_fracs=MONTH_TP_FRACS, flat_stop=False)
+    st["done"] = bool(all(st["filled"]) and all(st["sold"]) and st["units"] == 0 and not st["stopped"])
+    return st
+
+
+def month_signal(levels: dict, state: dict, price: float | None) -> str:
+    """Plan state for the window, as a MONTH_SIGNALS key: DONE once both halves were bought and sell 2 sold the rest, STOP once the stop was
+    reached, TP at a sell level, STRONG_BUY at or under buy 2, BUY at or under buy 1 (within BUY_TOL above it),
+    HOLD otherwise."""
+    if state.get("done"):
+        return "DONE"
+    if state.get("stopped") or (price is not None and price <= levels["stop"]):
+        return "STOP"
+    if price is None:
+        return "HOLD"
+    if price >= levels["tps"][0]:
+        return "TP"
+    if price <= levels["rungs"][1]:
+        return "STRONG_BUY"
+    if price <= levels["rungs"][0] * (1.0 + BUY_TOL):
+        return "BUY"
+    return "HOLD"
+
+
+def swing_read(bars, price: float | None = None, look: int = 30) -> dict:
+    """A candle read over the last `look` COMPLETED bars (ts, high, low, close), oldest first: the swing low and
+    swing high, where the price sits between them (0 = at the low, 1 = at the high), and the structure: the newer half against the older half: RISING =
+    a higher high and a higher low, FALLING = a lower high and a lower low, else SIDEWAYS. look=30 on 4-hour bars
+    is the frame the desk's stop rule reads (five days); look=20 on daily bars is the read the window's history
+    was checked on. {} with fewer than `look` bars."""
+    b = list(bars)[-int(look):]
+    if len(b) < int(look):
+        return {}
+    p = float(price) if price is not None else float(b[-1][3])
+    lo, hi = min(float(x[2]) for x in b), max(float(x[1]) for x in b)
+    old, new = b[:len(b) // 2], b[len(b) // 2:]
+    oh, ol = max(float(x[1]) for x in old), min(float(x[2]) for x in old)
+    nh, nlo = max(float(x[1]) for x in new), min(float(x[2]) for x in new)
+    key = "RISING" if (nh > oh and nlo > ol) else ("FALLING" if (nh < oh and nlo < ol) else "SIDEWAYS")
+    return {"low": lo, "high": hi, "pos": ((p - lo) / (hi - lo)) if hi > lo else None, "key": key, "price": p}
+
+
+def closing_high(closes, n: int = 20):
+    """True when the last completed close is above the highest of the `n` closes before it. None with too few."""
+    c = [float(x) for x in closes]
+    return (c[-1] > max(c[-(n + 1):-1])) if len(c) > n else None
+
+
+_MONTH = {"mtime": None, "d": None}
+
+
+def load_month(path: str = MONTH_PATH) -> dict:
+    """What history says about one 40-day window (the entry methods side by side, each name's past windows),
+    written by research_meta/portfolio_1114/freeze_month.py. {} when missing or unreadable."""
+    try:
+        mt = os.path.getmtime(path)
+        if _MONTH["d"] is None or _MONTH["mtime"] != mt:
+            with open(path, encoding="utf-8") as f:
+                d = json.load(f)
+            _MONTH.update(mtime=mt, d=d if isinstance(d, dict) else {})
+        return _MONTH["d"]
     except Exception:
         return {}
 

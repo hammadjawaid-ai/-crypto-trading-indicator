@@ -1,4 +1,4 @@
-"""Freeze the long-term plan for the live page (user 2026-11-14; names added 2026-11-15; re-anchored 2026-12-30).
+"""Freeze the long-term plan for the live page (user 2026-11-14; names added 2026-11-15 and 2026-12-30; re-anchored 2026-12-30).
 
 Reads <work>/data.json (the workbook's data, written by build_data.py) and writes longterm_data/plan.json: for each
 name the three buy tranches, the stop, the three take-profits and the add-up landmarks, exactly as the workbook
@@ -29,6 +29,7 @@ WORK = os.path.abspath(ARGS[ARGS.index("--work") + 1]) if "--work" in ARGS else 
 DST = os.path.join(ROOT, "longterm_data")
 SYM = {"INJ": "INJUSDT", "SOL": "SOLUSDT", "NEAR": "NEARUSDT", "SUI": "SUIUSDT", "AVAX": "AVAXUSDT", "UNI": "UNIUSDT", "ARB": "ARBUSDT",
        "WLD": "WLDUSDT", "TAO": "TAOUSDT", "HYPE": "HYPEUSDT", "ONDO": "ONDOUSDT", "LINK": "LINKUSDT", "QNT": "QNTUSDT",
+       "ZEC": "ZECUSDT", "ENA": "ENAUSDT", "STRK": "STRKUSDT", "DASH": "DASHUSDT", "ALGO": "ALGOUSDT", "AAVE": "AAVEUSDT",
        "SNDK": "SNDKBUSDT", "NVDA": "NVDABUSDT", "AVGO": "AVGOBUSDT"}          # stocks: the tokenized tickers the app already reads
 REANCHOR = "--reanchor" in ARGS
 METHODS = [("lump", "All in on day one"), ("dips", "Three buys on dips, no stop and no sells"),
