@@ -9550,6 +9550,9 @@ SECTIONS = [
     # 📈 2026-11-14 (user: "deploy this as separate section … on the left
     # long term investment as headline"): the long-term plan tracker.
     "📈 Long Term Investment",
+    # 📅 2026-12-30 (user: "where is the 40 60 days investment plan can you have it ina seperate section short
+    # term investment like we have a long term investment section"): the 30 to 50 day, two-buy window.
+    "📅 Short Term Investment",
     # 🔔 2026-11-17 (user: "for every telegram streams we have show me the wn rates so I can
     # see or mute from my mobile phone"): every bell with its record, and its switch.
     "🔔 Telegram Bells",
@@ -9565,6 +9568,10 @@ _qp_section = _qp.get("section", SECTIONS[0])
 # old name in a saved link still opens it (user 2026-09-29).
 if _qp_section == "🎮 Demo $1,500":
     _qp_section = "🎮 Demo Trading"
+# the 30 to 50 day window was a switch inside Long Term Investment for a few hours on 2026-12-30: that link
+# (…&view=month) opens the section it became.
+if _qp_section == "📈 Long Term Investment" and _qp.get("view") == "month":
+    _qp_section = "📅 Short Term Investment"
 if _qp_section not in SECTIONS:
     _qp_section = SECTIONS[0]
 active_section = st.sidebar.radio(
@@ -9749,6 +9756,15 @@ if _mig_token and _qp.get("admin") == _mig_token:
 if active_section == "📈 Long Term Investment":
     import longterm_page as _lt_page
     _lt_page.render(load_fear_greed, admin=bool(_mig_token and _qp.get("admin") == _mig_token))
+    st.stop()
+
+# 📅 SHORT TERM INVESTMENT (user 2026-12-30: "can you have it ina seperate section short term investment like we
+# have a long term investment section"): the 30 to 50 day, two-buy window on the long-term list's names, drawn by
+# the same module and as light as the section above (one more cached 4-hour request a name, one read of the bell
+# record). Nothing below this block runs for this section.
+if active_section == "📅 Short Term Investment":
+    import longterm_page as _lt_page
+    _lt_page.render_short(load_fear_greed)
     st.stop()
 
 # 🔔 TELEGRAM BELLS (user 2026-11-17): every stream that can ring the phone with its desk record, and,

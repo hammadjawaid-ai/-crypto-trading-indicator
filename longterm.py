@@ -11,7 +11,7 @@ finds the "holds above" triggers for adding when price rises instead of dipping,
 sits against the fixed levels, and works out what each sell level would return. For names really held it
 builds the position from the recorded fills; for names being weighed it prices them as if bought now.
 
-The labels (STRONG BUY / BUY / ADD / HOLD / TAKE PROFIT / STOP) are plan states: they say which zone of the
+The labels (STRONG BUY / BUY / ADD / HOLD / SELL / STRONG SELL / STOP) are plan states: they say which zone of the
 plan the price is in. They are not forecasts and not advice. Re-anchor the plan by re-running
 research_meta/portfolio_1114/build_data.py and then freeze_plan.py --reanchor.
 
@@ -58,10 +58,11 @@ SIGNALS = {
     "BUY": ("BUY", "#1f9d55", "#ffffff", "price is at or under the first buy level, above the last buy"),
     "ADD": ("ADD: HELD ABOVE", "#b7791f", "#ffffff", "price closed above a landmark two days running, or made a 90-day high, on the last full day"),
     "HOLD": ("HOLD", "#5b6472", "#ffffff", "price is above the buy levels and under the first take-profit"),
-    "TP": ("TAKE PROFIT", "#2a78d6", "#ffffff", "price has reached a take-profit level"),
+    "TP": ("SELL", "#2a78d6", "#ffffff", "price has reached a take-profit level: the plan sells a part there"),
+    "STRONG_SELL": ("STRONG SELL", "#1b4f9c", "#ffffff", "price has reached the last take-profit: the plan sells the rest there"),
     "STOP": ("STOP HIT", "#b02a2a", "#ffffff", "price reached the stop: the plan for this name has ended"),
 }
-SIGNAL_ORDER = ("STRONG_BUY", "BUY", "ADD", "HOLD", "TP", "STOP")
+SIGNAL_ORDER = ("STRONG_BUY", "BUY", "ADD", "HOLD", "TP", "STRONG_SELL", "STOP")
 
 # trend key -> (label, chip background, chip text, meaning): where the price sits against its own two averages
 TRENDS = {
@@ -286,7 +287,7 @@ def signal(row: dict, state: dict | None, price: float | None, fresh_add: dict |
         key, detail = "STOP", f"stop {fmt(stop)} reached"
     elif p >= tps[0]:
         j = max(i for i, t in enumerate(tps) if p >= t)
-        key, detail = "TP", f"at or above take-profit {j + 1} ({fmt(tps[j])})"
+        key, detail = ("STRONG_SELL" if j == len(tps) - 1 else "TP"), f"at or above take-profit {j + 1} ({fmt(tps[j])})"
     elif p <= rungs[-1]:
         key, detail = "STRONG_BUY", f"in the buy {len(rungs)} zone ({fmt(rungs[-1])} or lower)"
     elif p <= rungs[0] * (1.0 + BUY_TOL):
@@ -399,13 +400,21 @@ MONTH_TP_FRACS = (0.5, 1.0)              # sell 1 sells half of what is held, se
 MONTH_MIN_RET = {False: 180, True: 126}  # daily moves needed before a name gets levels
 # plan state for the window -> (label, chip background, chip text, meaning)
 MONTH_SIGNALS = {
-    "STRONG_BUY": ("BUY 2 ZONE", "#0b6b2e", "#ffffff", "price is at or under buy 2: the second half's level"),
-    "BUY": ("BUY 1 ZONE", "#1f9d55", "#ffffff", "price is at or under buy 1 (or within 2% above it) and above buy 2"),
-    "HOLD": ("BETWEEN", "#5b6472", "#ffffff", "price is above buy 1 and under sell 1"),
-    "TP": ("SELL ZONE", "#2a78d6", "#ffffff", "price has reached sell 1 or higher"),
+    "STRONG_BUY": ("STRONG BUY", "#0b6b2e", "#ffffff", "price is at or under buy 2: the second half's level"),
+    "BUY": ("BUY", "#1f9d55", "#ffffff", "price is at or under buy 1 (or within 2% above it) and above buy 2"),
+    "HOLD": ("HOLD", "#5b6472", "#ffffff", "price is above buy 1 and under sell 1: no level of the plan is at the price"),
+    "TP": ("SELL", "#2a78d6", "#ffffff", "price has reached sell 1: the plan sells half of what is held there"),
+    "STRONG_SELL": ("STRONG SELL", "#1b4f9c", "#ffffff", "price has reached sell 2: the plan sells the rest there"),
     "STOP": ("STOP HIT", "#b02a2a", "#ffffff", "price reached the stop: the window has ended for this name"),
     "DONE": ("SOLD OUT", "#7a5cc4", "#ffffff", "both halves were bought and sell 2 sold the rest: the window has ended for this name"),
 }
+MONTH_SIGNAL_ORDER = ("STRONG_BUY", "BUY", "HOLD", "TP", "STRONG_SELL", "STOP", "DONE")
+# Bitcoin against its own 30-day low on the day a window is fixed (user 2026-12-30: "Add it"): one market read, the same
+# for every name. LOW = under the first cut, MID = between the two, HIGH = at or above the second.
+MONTH_LOW_LOOK = 30                      # Bitcoin's close against its lowest close of this many days, the day itself included
+MONTH_LOW_CUTS = (0.05, 0.15)            # round numbers, set once
+MONTH_LOW_ORDER = ("LOW", "MID", "HIGH")
+MONTH_LOW = {"LOW": "within 5% of its 30-day low", "MID": "5% to 15% above its 30-day low", "HIGH": "15% or more above its 30-day low"}
 # candle structure -> (label, chip background, chip text, meaning)
 SWINGS = {
     "RISING": ("RISING", "#1f9d55", "#ffffff", "a higher high and a higher low than the half before"),
@@ -486,14 +495,16 @@ def month_walk(levels: dict, bars) -> dict:
 
 def month_signal(levels: dict, state: dict, price: float | None) -> str:
     """Plan state for the window, as a MONTH_SIGNALS key: DONE once both halves were bought and sell 2 sold the rest, STOP once the stop was
-    reached, TP at a sell level, STRONG_BUY at or under buy 2, BUY at or under buy 1 (within BUY_TOL above it),
-    HOLD otherwise."""
+    reached, STRONG_SELL at or above sell 2, TP (shown as SELL) at or above sell 1, STRONG_BUY at or under buy 2, BUY at or under buy 1
+    (within BUY_TOL above it), HOLD otherwise."""
     if state.get("done"):
         return "DONE"
     if state.get("stopped") or (price is not None and price <= levels["stop"]):
         return "STOP"
     if price is None:
         return "HOLD"
+    if price >= levels["tps"][-1]:
+        return "STRONG_SELL"
     if price >= levels["tps"][0]:
         return "TP"
     if price <= levels["rungs"][1]:
@@ -525,6 +536,38 @@ def closing_high(closes, n: int = 20):
     """True when the last completed close is above the highest of the `n` closes before it. None with too few."""
     c = [float(x) for x in closes]
     return (c[-1] > max(c[-(n + 1):-1])) if len(c) > n else None
+
+
+def low_gap(closes, look: int = MONTH_LOW_LOOK):
+    """The last close against the lowest of the last `look` closes, itself included (0.0 = it is that low).
+    None with fewer than `look` closes."""
+    c = [float(x) for x in closes][-int(look):]
+    if len(c) < int(look) or min(c) <= 0:
+        return None
+    return c[-1] / min(c) - 1.0
+
+
+def low_key(gap):
+    """LOW / MID / HIGH for a gap above the 30-day low (MONTH_LOW_CUTS); None for no gap."""
+    if gap is None:
+        return None
+    return "LOW" if gap < MONTH_LOW_CUTS[0] else "MID" if gap < MONTH_LOW_CUTS[1] else "HIGH"
+
+
+def month_btc_low(bars, win: dict) -> dict:
+    """Bitcoin against its 30-day low for the window `win`, from its daily bars (ts, high, low, close), oldest first,
+    the last one still forming. gap / key: at the close the window is fixed at, the day the history is sorted on
+    (None when that day is not the last bar before the window starts). now / now_key: the live price against the
+    lowest of its last 30 closes."""
+    rows = [b for b in bars if b and b[3] is not None]
+    out = {"gap": None, "key": None, "now": None, "now_key": None}
+    base = [b for b in rows if float(b[0]) < win["start"]]
+    if base and abs(float(base[-1][0]) - win["anchor"]) < 3600:
+        out["gap"] = low_gap([b[3] for b in base])
+        out["key"] = low_key(out["gap"])
+    out["now"] = low_gap([b[3] for b in rows])
+    out["now_key"] = low_key(out["now"])
+    return out
 
 
 _MONTH = {"mtime": None, "d": None}

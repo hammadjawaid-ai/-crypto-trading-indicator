@@ -7,7 +7,9 @@ beside five other ways to enter over the same 40 days, and writes longterm_data/
     split by whether Bitcoin was under or above its 200-day average on the start day;
   · how often each level of the plan was reached (a check of the rule against what prices did);
   · what the 40 days after a daily read looked like: the trend state, the candle structure, a 20-day closing high;
-  · each name's own past windows (30, 40 and 50 days).
+  · each name's own past windows (30, 40 and 50 days);
+  · the coins' windows sorted by where Bitcoin stood against its own 30-day low on the start day (longterm.low_key),
+    the plan and all in, whole and by half of the dates.
 Start days overlap, so the count of windows is far above the count of separate 40-day periods; the file carries
 that number too. No fees. Only names that still trade.
 
@@ -57,6 +59,8 @@ BTC = frame("BTC", False)
 _s200 = BTC.c.rolling(200).mean()
 UNDER = dict(zip((BTC.t // 86400).astype(int), ((BTC.c < _s200) & _s200.notna())))
 KNOWN = dict(zip((BTC.t // 86400).astype(int), _s200.notna()))
+_low = BTC.c / BTC.c.rolling(lt.MONTH_LOW_LOOK).min() - 1.0     # Bitcoin's close against its lowest close of the last 30 days, the day itself included
+LOWK = {int(d_): lt.low_key(float(v)) for d_, v in zip((BTC.t // 86400).astype(int), _low) if np.isfinite(v)}
 
 
 def run(tk, stock):
@@ -88,7 +92,7 @@ def run(tk, stock):
         js = next((k for k in range(i + 1, i + H + 1) if l[k] <= stp), None)
         key = ("UP" if p0 > s200[i] else "RECOVERING") if p0 > s50[i] else ("PULLBACK" if p0 > s200[i] else "DOWN")
         st = "RISING" if (nh[i] > oh[i] and nl[i] > ol[i]) else ("FALLING" if (nh[i] < oh[i] and nl[i] < ol[i]) else "SIDEWAYS")
-        R.append((tk, t[i], bool(UNDER.get(day, False)), key, st, bool(brk[i]),
+        R.append((tk, t[i], bool(UNDER.get(day, False)), key, st, bool(brk[i]), LOWK.get(day),
                   c[i + hs[0]] / p0 - 1, end / p0 - 1, c[i + hs[2]] / p0 - 1,
                   end / p0 - 1,
                   0.5 * end / p0 + (0.5 * end / b2 if hit else 0.5) - 1,
@@ -98,7 +102,7 @@ def run(tk, stock):
                   (end / b2 - 1) if hit else 0.0,
                   (min(stp, o[js]) / p0 - 1) if js else end / p0 - 1,
                   bool(hit), bool(w["stopped"]), bool(w["sold"][0]), bool(w["sold"][1]), lo / p0 - 1, hi / p0 - 1))
-    return pd.DataFrame(R, columns=["tk", "t", "reg", "key", "st", "brk", "f30", "f40", "f50", *KEYS, "hit2", "stopped", "sell1", "sell2", "mae", "mfe"])
+    return pd.DataFrame(R, columns=["tk", "t", "reg", "key", "st", "brk", "low", "f30", "f40", "f50", *KEYS, "hit2", "stopped", "sell1", "sell2", "mae", "mfe"])
 
 
 def dist(x):
@@ -166,6 +170,40 @@ def sort_by(R, col, order):
     return out
 
 
+def by_low(R):
+    """The window's result by where Bitcoin stood against its own 30-day low on the start day: the plan and all in on day one,
+    whole and by half of the dates, with the days and the separate 40-day periods behind each row. verdict_plan / verdict_lump:
+    the reads' own rule against every start day: "above" when the average AND the share ending in profit are two points or
+    more better in BOTH halves, "below" when both are that far worse in both, "mixed" otherwise, "thin" under 100 windows in a half."""
+    if not len(R):
+        return {}
+    cut = cut_of(R)
+
+    def cell(g):
+        parts = (g[g.t < cut], g[g.t >= cut])
+        d = {"n": int(len(g)), "days": int(g.t.nunique()), "periods": int(g.t.nunique() // lt.MONTH_DAYS),
+             "plan": dist(g.plan), "lump": dist(g.lump), "halves_n": [int(len(q)) for q in parts]}
+        raw = None
+        if min(d["halves_n"]) >= 100:
+            raw = {k: ([q[k].mean() for q in parts], [(q[k] > 0).mean() for q in parts]) for k in ("plan", "lump")}
+            for k in ("plan", "lump"):
+                d[k + "_halves"], d[k + "_halves_up"] = [r4(z) for z in raw[k][0]], [r4(z) for z in raw[k][1]]
+        return d, raw
+
+    out = {}
+    out["any"], base = cell(R)
+    for key in lt.MONTH_LOW_ORDER:
+        d, raw = cell(R[R.low == key])
+        for k in ("plan", "lump"):
+            if raw is None or base is None:
+                d["verdict_" + k] = "thin"
+                continue
+            gaps = [raw[k][j][i] - base[k][j][i] for j in (0, 1) for i in (0, 1)]
+            d["verdict_" + k] = "above" if all(x >= EDGE for x in gaps) else "below" if all(x <= -EDGE for x in gaps) else "mixed"
+        out[key] = d
+    return out
+
+
 def name_block(R):
     return {s: {"n": int(len(g)), "f30": dist(g.f30), "f40": dist(g.f40), "f50": dist(g.f50),
                 "reach": ({k: r4(g[k].mean()) for k in ("hit2", "stopped", "sell1", "sell2")} if len(g) else {}),
@@ -195,6 +233,8 @@ out = {"days": lt.MONTH_DAYS, "frozen_at": int(time.time()), "asof": int(BTC.t.i
                                "structure": sort_by(g, "st", ("RISING", "SIDEWAYS", "FALLING")),
                                "high20": sort_by(g, "brk", (True, False))}
                            for s, g in (("under", RC[RC.reg]), ("above", RC[~RC.reg]))}},
+       "btc_low": {"look": lt.MONTH_LOW_LOOK, "cuts": list(lt.MONTH_LOW_CUTS),
+                   "coins": {"under": by_low(RC[RC.reg]), "above": by_low(RC[~RC.reg])}},
        "names": {tk: name_block(F[tk]) for tk in [*(t for t, _ in NAMES), "BTC"]}}
 for tk in out["names"]:
     out["names"][tk]["bars"] = int(len(frame(tk, tk in stocks)))
@@ -222,6 +262,14 @@ for s in ("under", "above"):
             if d.get("n"):
                 hv, hu = d.get("halves", [None, None]), d.get("halves_up", [None, None])
                 print(f"  {grp:9} {k:11} n {d['n']:6} med {pc(d['med'])} mean {pc(d['mean'])} up {pc(d['up'])} | mean by half {pc(hv[0])} {pc(hv[1])} up by half {pc(hu[0])} {pc(hu[1])} {d['verdict']}")
+for s in ("under", "above"):
+    X = out["btc_low"]["coins"][s]
+    print(f"\nBITCOIN AGAINST ITS 30-DAY LOW, coins, BTC {s}: the plan / all in (median, average, in profit, in profit by half)")
+    for k in ("any", *lt.MONTH_LOW_ORDER):
+        d = X.get(k) or {}
+        if d.get("n"):
+            f = lambda m: f"med {pc(d[m]['med'])} mean {pc(d[m]['mean'])} up {pc(d[m]['up'])} by half {pc((d.get(m + '_halves_up') or [None, None])[0])} {pc((d.get(m + '_halves_up') or [None, None])[1])}"
+            print(f"  {k:5} n {d['n']:6} days {d['days']:5} periods {d['periods']:3} | plan {f('plan')} {d.get('verdict_plan', '')} | all in {f('lump')} {d.get('verdict_lump', '')}")
 print("\nEACH NAME, 40 days: under (n, med, mid half, up) · all")
 for tk, b in out["names"].items():
     u, a = b["under"]["f40"], b["all"]["f40"]
