@@ -1,7 +1,8 @@
 """History for the 30 to 50 day window on the long-term page (user 2026-12-30).
 
-Replays the window's two-buy plan (longterm.month_levels_from: buy 1 at a daily close, buy 2 at the dip reached
-in about one in two 40-day windows, the stop, two sells) from EVERY past daily close of every name in the plan,
+Replays the window's two-buy plan (longterm.month_levels_from: buy 1 at a daily close, the stop at the dip reached
+in about 45 of 100 no-trend windows and never further than 20%, buy 2 half-way to it, two sells) from EVERY past
+daily close of every name in the plan,
 beside five other ways to enter over the same 40 days, and writes longterm_data/month.json for the page:
   · the ways to enter side by side, for the coins, for Bitcoin and for the two stocks with ten years of history,
     split by whether Bitcoin was under or above its 200-day average on the start day;
@@ -9,7 +10,10 @@ beside five other ways to enter over the same 40 days, and writes longterm_data/
   · what the 40 days after a daily read looked like: the trend state, the candle structure, a 20-day closing high;
   · each name's own past windows (30, 40 and 50 days);
   · the coins' windows sorted by where Bitcoin stood against its own 30-day low on the start day (longterm.low_key),
-    the plan and all in, whole and by half of the dates.
+    the plan and all in, whole and by half of the dates;
+  · the window's result by the signal's analysis level on the start day (longterm.month_read: both market reads,
+    one, none or the name falling hard), whole, by kind of market, by half of the dates and by year;
+  · the same windows with the stop at four distances (the rule before 30 Dec 2026, this plan, a 15% and a 10% limit).
 Start days overlap, so the count of windows is far above the count of separate 40-day periods; the file carries
 that number too. No fees. Only names that still trade.
 
@@ -61,6 +65,23 @@ UNDER = dict(zip((BTC.t // 86400).astype(int), ((BTC.c < _s200) & _s200.notna())
 KNOWN = dict(zip((BTC.t // 86400).astype(int), _s200.notna()))
 _low = BTC.c / BTC.c.rolling(lt.MONTH_LOW_LOOK).min() - 1.0     # Bitcoin's close against its lowest close of the last 30 days, the day itself included
 LOWK = {int(d_): lt.low_key(float(v)) for d_, v in zip((BTC.t // 86400).astype(int), _low) if np.isfinite(v)}
+# the signal's two market reads on each day (longterm.month_market, written out for the whole column): how many are true
+_avg, _chg = BTC.c.rolling(lt.MONTH_MKT_AVG).mean(), BTC.c / BTC.c.shift(lt.MONTH_MKT_LOOK) - 1.0
+MKTN = {int(d_): int(c_ >= a_) + int(g_ >= lt.MONTH_MKT_MIN)
+        for d_, c_, a_, g_ in zip((BTC.t // 86400).astype(int), BTC.c, _avg, _chg) if np.isfinite(a_) and np.isfinite(g_)}
+STOPS = [("far", "The rule before: buy 2 at the dip reached in one of two windows, the stop at the dip reached in one of seven"),
+         ("plan", "This plan: the stop at the dip reached in about 45 of 100 windows, never further than 20%"),
+         ("c15", "The same, never further than 15%"), ("c10", "The same, never further than 10%")]
+STOP_COLS = {"far": ("v_far", "x_far", "d_far"), "plan": ("plan", "stopped", "d_plan"), "c15": ("v_c15", "x_c15", "d_c15"), "c10": ("v_c10", "x_c10", "d_c10")}
+
+
+def alts(L, p0, vd, stock):
+    """The same window with the stop elsewhere and the same sells: the rule before, then this rule with a 15% and a 10% limit."""
+    out = [lt.month_levels_far(p0, vd, stock)]
+    for cap in (0.15, 0.10):
+        d = min(L["stop_free"], cap)
+        out.append({"rungs": [p0, p0 * (1.0 - d * lt.MONTH_BUY2_AT)], "stop": p0 * (1.0 - d), "tps": L["tps"]})
+    return out
 
 
 def run(tk, stock):
@@ -75,6 +96,8 @@ def run(tk, stock):
     oh, ol = x.h.shift(10).rolling(10).max().values, x.l.shift(10).rolling(10).min().values
     nh, nl = x.h.rolling(10).max().values, x.l.rolling(10).min().values
     sw = x.l.rolling(5).min().values
+    g20 = (x.c / x.c.rolling(lt.MONTH_MKT_AVG).mean() - 1.0).values       # the name's own read (longterm.month_falling), whole column
+    r30 = (x.c / x.c.shift(lt.MONTH_FALL_LOOK) - 1.0).values
     R = []
     for i in range(200, len(x) - hs[2]):
         day = int(t[i] // 86400)
@@ -84,7 +107,13 @@ def run(tk, stock):
         L = lt.month_levels_from(p0, vol[i], stock)
         b2 = L["rungs"][1]
         sl = slice(i + 1, i + H + 1)
-        w = lt.month_walk(L, zip(t[sl], h[sl], l[sl], c[sl]))
+        bars = list(zip(t[sl], h[sl], l[sl], c[sl]))
+        w = lt.month_walk(L, bars)
+        alt = []
+        for A in alts(L, p0, vol[i], stock):
+            wa = lt.month_walk(A, bars)
+            alt += [lt.value(wa, end) - 1, bool(wa["stopped"]), 1.0 - A["stop"] / p0]
+        hard = bool(g20[i] < lt.MONTH_FALL_AVG or r30[i] < lt.MONTH_FALL_MIN)
         lo, hi = l[sl].min(), h[sl].max()
         hit = lo <= b2
         j = next((k for k in range(i + 1, i + H + 1) if brk[k]), None)
@@ -101,8 +130,10 @@ def run(tk, stock):
                   (end / c[j] - 1) if j else 0.0,
                   (end / b2 - 1) if hit else 0.0,
                   (min(stp, o[js]) / p0 - 1) if js else end / p0 - 1,
-                  bool(hit), bool(w["stopped"]), bool(w["sold"][0]), bool(w["sold"][1]), lo / p0 - 1, hi / p0 - 1))
-    return pd.DataFrame(R, columns=["tk", "t", "reg", "key", "st", "brk", "low", "f30", "f40", "f50", *KEYS, "hit2", "stopped", "sell1", "sell2", "mae", "mfe"])
+                  bool(hit), bool(w["stopped"]), bool(w["sold"][0]), bool(w["sold"][1]), lo / p0 - 1, hi / p0 - 1,
+                  lt.month_read(MKTN.get(day), hard, stock), L["stop_depth"], *alt))
+    return pd.DataFrame(R, columns=["tk", "t", "reg", "key", "st", "brk", "low", "f30", "f40", "f50", *KEYS, "hit2", "stopped", "sell1", "sell2", "mae", "mfe",
+                                    "lvl", "d_plan", "v_far", "x_far", "d_far", "v_c15", "x_c15", "d_c15", "v_c10", "x_c10", "d_c10"])
 
 
 def dist(x):
@@ -124,7 +155,8 @@ def table(R):
     if not len(R):
         return {"n": 0}
     a, b = halves(R)
-    out = {"n": int(len(R)), "names": int(R.tk.nunique()), "rows": {k: dist(R[k]) for k in KEYS},
+    out = {"n": int(len(R)), "names": int(R.tk.nunique()), "days": int(R.t.nunique()), "periods": int(R.t.nunique() // lt.MONTH_DAYS),
+           "rows": {k: dist(R[k]) for k in KEYS},
            "reach": {k: r4(R[k].mean()) for k in ("hit2", "stopped", "sell1", "sell2")},
            "mae_med": r4(R.mae.median()), "mfe_med": r4(R.mfe.median()),
            "from": time.strftime("%Y", time.gmtime(R.t.min())), "to": time.strftime("%Y", time.gmtime(R.t.max()))}
@@ -204,6 +236,54 @@ def by_low(R):
     return out
 
 
+def stop_block(R):
+    """The same windows with the stop at four distances (same first buy, same sells): how far under buy 1 the stop sat (median),
+    how often it was reached, and what the window returned. p10 / p90: one window in ten did worse / better than that."""
+    out = {}
+    if not len(R):
+        return out
+    for k, (vc, xc, dc) in STOP_COLS.items():
+        v = R[vc].values.astype(float)
+        out[k] = {**dist(v), "dist": r4(np.median(R[dc])), "stopped": r4(R[xc].mean()), "p10": r4(np.percentile(v, 10)), "p90": r4(np.percentile(v, 90))}
+    return out
+
+
+def signal_block(R, keys, bars=lt.MONTH_DAYS):
+    """The window's result by the signal's analysis level on the start day (longterm.month_read), whole and by half of the dates, with
+    the days and the separate 40-day periods behind each level. years: [in how many calendar years the level's windows beat HOLD's in
+    the average AND in the share ending in profit, of how many years with 100 windows of each]."""
+    if not len(R):
+        return {}
+    cut = cut_of(R)
+    yr = pd.to_datetime(R.t, unit="s").dt.year
+
+    def cell(g):
+        parts = (g[g.t < cut], g[g.t >= cut])
+        d = {"n": int(len(g)), "share": r4(len(g) / len(R)), "days": int(g.t.nunique()), "periods": int(g.t.nunique() // bars),
+             "plan": dist(g.plan), "lump": dist(g.lump), "halves_n": [int(len(q)) for q in parts]}
+        if len(g):
+            d.update(stopped=r4(g.stopped.mean()), sell1=r4(g.sell1.mean()), p10=r4(np.percentile(g.plan, 10)), p90=r4(np.percentile(g.plan, 90)))
+        if min(d["halves_n"]) >= 100:
+            d["halves"], d["halves_up"] = [r4(q.plan.mean()) for q in parts], [r4((q.plan > 0).mean()) for q in parts]
+        return d
+
+    out = {"any": cell(R)}
+    hold = R[R.lvl == "HOLD"]
+    for k in keys:
+        g = R[R.lvl == k]
+        d = cell(g)
+        if k != "HOLD":
+            won = of = 0
+            for y in sorted(yr.unique()):
+                a, b = g[yr[g.index] == y], hold[yr[hold.index] == y]
+                if len(a) >= 100 and len(b) >= 100:
+                    of += 1
+                    won += int(a.plan.mean() > b.plan.mean() and (a.plan > 0).mean() > (b.plan > 0).mean())
+            d["years"] = [won, of]
+        out[k] = d
+    return out
+
+
 def name_block(R):
     return {s: {"n": int(len(g)), "f30": dist(g.f30), "f40": dist(g.f40), "f50": dist(g.f50),
                 "reach": ({k: r4(g[k].mean()) for k in ("hit2", "stopped", "sell1", "sell2")} if len(g) else {}),
@@ -235,6 +315,14 @@ out = {"days": lt.MONTH_DAYS, "frozen_at": int(time.time()), "asof": int(BTC.t.i
                            for s, g in (("under", RC[RC.reg]), ("above", RC[~RC.reg]))}},
        "btc_low": {"look": lt.MONTH_LOW_LOOK, "cuts": list(lt.MONTH_LOW_CUTS),
                    "coins": {"under": by_low(RC[RC.reg]), "above": by_low(RC[~RC.reg])}},
+       "signal": {"rule": {"avg": lt.MONTH_MKT_AVG, "look": lt.MONTH_MKT_LOOK, "min": lt.MONTH_MKT_MIN, "fall_avg": lt.MONTH_FALL_AVG,
+                           "fall_look": lt.MONTH_FALL_LOOK, "fall_min": lt.MONTH_FALL_MIN},
+                  "coins": {"all": signal_block(RC, lt.MONTH_READS), "under": signal_block(RC[RC.reg], lt.MONTH_READS),
+                            "above": signal_block(RC[~RC.reg], lt.MONTH_READS)},
+                  "stocks": {"all": signal_block(RS, ("BUY", "HOLD"), lt.MONTH_BARS[True]), "names": long_st}},
+       "stops": {"labels": dict(STOPS), "order": [k for k, _ in STOPS], "cap": lt.MONTH_STOP_CAP, "p": lt.MONTH_P_STOP,
+                 "coins": {"all": stop_block(RC), "under": stop_block(RC[RC.reg]), "above": stop_block(RC[~RC.reg])},
+                 "stocks": {"all": stop_block(RS), "names": long_st}},
        "names": {tk: name_block(F[tk]) for tk in [*(t for t, _ in NAMES), "BTC"]}}
 for tk in out["names"]:
     out["names"][tk]["bars"] = int(len(frame(tk, tk in stocks)))
@@ -270,6 +358,27 @@ for s in ("under", "above"):
         if d.get("n"):
             f = lambda m: f"med {pc(d[m]['med'])} mean {pc(d[m]['mean'])} up {pc(d[m]['up'])} by half {pc((d.get(m + '_halves_up') or [None, None])[0])} {pc((d.get(m + '_halves_up') or [None, None])[1])}"
             print(f"  {k:5} n {d['n']:6} days {d['days']:5} periods {d['periods']:3} | plan {f('plan')} {d.get('verdict_plan', '')} | all in {f('lump')} {d.get('verdict_lump', '')}")
+for s in ("all", "under", "above"):
+    X = out["signal"]["coins"][s]
+    print(f"\nSIGNAL LEVELS, coins, {s}: this plan (in profit, average, median, stopped, worst 1 in 10, in profit by half, years better than HOLD)")
+    for k in ("any", *lt.MONTH_READS):
+        d = X.get(k) or {}
+        if d.get("n"):
+            hu = d.get("halves_up") or [None, None]
+            print(f"  {k:10} n {d['n']:6} ({pc(d['share'])}) days {d['days']:5} periods {d['periods']:3} | up {pc(d['plan']['up'])} mean {pc(d['plan']['mean'])} med {pc(d['plan']['med'])} "
+                  f"stopped {pc(d.get('stopped'))} p10 {pc(d.get('p10'))} | by half {pc(hu[0])} {pc(hu[1])} | years {d.get('years', '')}")
+X = out["signal"]["stocks"]["all"]
+for k in ("any", "BUY", "HOLD"):
+    d = X.get(k) or {}
+    if d.get("n"):
+        print(f"  stocks {k:5} n {d['n']:6} up {pc(d['plan']['up'])} mean {pc(d['plan']['mean'])} stopped {pc(d.get('stopped'))} years {d.get('years', '')}")
+for s in ("all", "under", "above"):
+    X = out["stops"]["coins"][s]
+    print(f"\nTHE STOP'S DISTANCE, coins, {s}: median distance, stopped, in profit, average, median, worst / best 1 in 10")
+    for k in out["stops"]["order"]:
+        d = X.get(k) or {}
+        if d.get("n"):
+            print(f"  {k:5} {pc(-d['dist'])} stopped {pc(d['stopped'])} up {pc(d['up'])} mean {pc(d['mean'])} med {pc(d['med'])} p10 {pc(d['p10'])} p90 {pc(d['p90'])}")
 print("\nEACH NAME, 40 days: under (n, med, mid half, up) · all")
 for tk, b in out["names"].items():
     u, a = b["under"]["f40"], b["all"]["f40"]

@@ -690,16 +690,33 @@ _MONTH_METHOD = """
 **The window** is 40 days, the middle of 30 to 50. Its levels are worked out once, from the close of {anchor}, and stay
 fixed until the window ends on {end}. The next window then fixes itself at that day's close, with no new file and no deploy.
 
-**Buy 1** is half of the name's money at the window's first price: the close of {anchor}. **Buy 2** is the other half
-at the dip that a price with this name's own volatility, and no trend, reaches in about one of two 40-day windows. If
-that dip does not come, half the money stays in cash. Buy 2 waits for the whole window, also after the first half was
-sold higher. Once both halves were bought and sell 2 sold the rest, the name reads SOLD OUT and its window has ended.
+**Buy 1** is half of the name's money at the window's first price: the close of {anchor}. **Buy 2** is the other half,
+half-way between buy 1 and the stop. If that dip does not come, half the money stays in cash. Buy 2 waits for the whole
+window, also after the first half was sold higher. Once both halves were bought and sell 2 sold the rest, the name
+reads SOLD OUT and its window has ended.
 
-**The plan signal** is where the price sits against these levels: STRONG BUY at or under buy 2, BUY at or under buy 1
-(or within 2% above it), HOLD between buy 1 and sell 1, SELL at sell 1, STRONG SELL at sell 2. It is the plan's rule
-on the price: it is not a rating worked out from the reads, and it is not a forecast.
+**The stop** is the dip that a price with this name's own daily moves, and no trend, reaches in about 45 of 100
+40-day windows, and never further than 20% under buy 1. It sells everything and ends the window for that name. Until
+30 Dec 2026 it sat at the dip reached in about one of seven windows, 21% to 50% under buy 1 on this list. On the same
+past windows the closer stop gave about the same average result, was reached far more often and lost less each time:
+the table "The stop: how far, how often" in the history part has the numbers.
 
-**The stop** is the dip reached in about one of seven windows. It sells everything and ends the window for that name.
+**The plan signal** answers one question: is this a time to start the plan for this name? It reads two things about
+the market and one about the name. The market reads are Bitcoin's: (1) its price is at or above the average of its
+last 20 daily closes; (2) its change over 30 days is not worse than −5%. The name's own read: it is falling hard when
+it is more than 10% under its own 20-day average, or down more than 25% in 30 daily candles.
+STRONG BUY: both market reads say go, the name is not falling hard, and the price is at its buy level (at or under
+buy 1, or within 2% above it). BUY: the same with one of the two market reads. HOLD: do not start now, because no
+market read says go, or the name is falling hard, or the price is above its buy level, where the stop would be
+further away than the plan says. The market reads are Bitcoin's, so they do not apply to the three stocks: a stock
+reads BUY at its buy level unless it is falling hard. SELL at sell 1, STRONG SELL at sell 2, STOP HIT and SOLD OUT
+are the plan's own levels.
+
+**What the signal rests on.** The reads were found on 30 Dec 2026 by replaying every past 40-day window of the coins
+on this list. STRONG BUY days did better than HOLD days in both halves of the dates, in weak and in strong markets
+(in one of those four cells by a few points only), and the market reads still sorted with averages of 10 to 50 days.
+They were chosen by looking back, they have no forward record yet, and the best level is far from a sure thing: the
+table "What each signal level did before" has every number. A signal is the rule's read, not advice and not a forecast.
 
 **Sell 1** sells half of what is held at the rise reached in about one of two windows. **Sell 2** sells the rest at the
 rise reached in about one of four. What is still held when the window ends is counted at its price that day.
@@ -792,7 +809,7 @@ def _month_rows(block: dict, order: list, labels: dict) -> str:
 
 
 def _month_sample(block: dict, mo: dict, under: bool, what: str) -> str:
-    per = (mo.get("periods") or {}).get("under_periods" if under else "above_periods")
+    per = block.get("periods") or (mo.get("periods") or {}).get("under_periods" if under else "above_periods")   # this table's own start days
     reach = block.get("reach") or {}
     return (f"{block.get('n', 0):,} start days of {what}, {block.get('from', '')} to {block.get('to', '')}. The start days overlap: they come from about "
             f"{per} separate 40-day periods of this kind of market, so read the table as a handful of episodes, not thousands of tests. Only names "
@@ -845,6 +862,62 @@ def _month_signal_legend() -> str:
     return f"<div style='margin:8px 0 2px;line-height:2.1'>{leg}</div>"
 
 
+_WHY = {"DONE": "both halves were bought and sold: the window has ended", "STOP": "the stop was reached", "NOPRICE": "no price",
+        "SELL2": "the price is at sell 2", "SELL1": "the price is at sell 1", "NOREAD": "a read is unavailable",
+        "STOCK": "at its buy level and not falling hard (a stock: the market reads do not apply)",
+        "MKT2": "at its buy level, both market reads say go", "MKT1": "at its buy level, one of two market reads says go",
+        "MKT0": "at its buy level, but no market read says go"}
+
+
+def _month_why(L: dict) -> str:
+    """The reason beside a name's signal, in words (longterm.month_why)."""
+    lv, k, p, f = L.get("lv"), L.get("why"), L.get("price"), L.get("fall") or {}
+    if not lv or not k or p is None:
+        return "—"
+    if k == "ABOVE":
+        return (f"price {(p / lv['rungs'][0] - 1) * 100:.1f}% above buy 1 ({lt.fmt(lv['rungs'][0])}): "
+                f"from here the stop is {_mag(1 - lv['stop'] / p)} away")
+    if k == "FALLING":
+        bits = ([f"{_mag(f['gap20'])} under its 20-day average"] if f.get("gap20") is not None and f["gap20"] < lt.MONTH_FALL_AVG else []) \
+            + ([f"down {_mag(f['ret30'])} in 30 days"] if f.get("ret30") is not None and f["ret30"] < lt.MONTH_FALL_MIN else [])
+        return "falling hard: " + " and ".join(bits)
+    return _WHY.get(k, "—")
+
+
+def _signal_table(SB: dict, keys) -> str:
+    """What the plan did from start days of each analysis level, beside every start day."""
+    rows = []
+    for k in ("any", *keys):
+        d = SB.get(k) or {}
+        if not d.get("n"):
+            continue
+        pl, hu, yrs = d.get("plan") or {}, d.get("halves_up") or [None, None], d.get("years")
+        lab = "Every start day" if k == "any" else _key_chip(lt.MONTH_SIGNALS, k)
+        last = ("the line to beat" if k == "any" else "—" if not yrs or not yrs[1] else f"better in {yrs[0]} of {yrs[1]} years")
+        cls = " class='tot'" if k == "any" else ""
+        rows.append(f"<tr{cls}><td class='l'>{lab}</td><td>{_shr(d.get('share'))}</td><td>{d.get('periods', 0)}</td>"
+                    f"<td>{_shr(pl.get('up'))}</td><td>{_pct_html(pl.get('mean'))}</td><td>{_pct_html(pl.get('med'))}</td><td>{_shr(d.get('stopped'))}</td>"
+                    f"<td>{_shr(d.get('sell1'))}</td><td>{_pct(d.get('p10'))}</td><td>{_shr(hu[0])} · {_shr(hu[1])}</td><td class='l mu'>{last}</td></tr>")
+    return _table([("Read on the start day", "l"), ("Share of start days", ""), ("Separate 40-day periods", ""), ("This plan: ended in profit", ""),
+                   ("Average", ""), ("Median", ""), ("Stop reached", ""), ("Sell 1 reached", ""), ("One window in ten did worse than", ""),
+                   ("In profit: earlier half · later half", ""), ("Against HOLD, year by year", "l")], rows)
+
+
+def _stops_table(TB: dict, order: list, labels: dict) -> str:
+    """The same windows with the stop at four distances."""
+    rows = []
+    for k in order:
+        d = TB.get(k) or {}
+        if not d.get("n"):
+            continue
+        cls = " class='tot'" if k == "plan" else ""
+        rows.append(f"<tr{cls}><td class='w'>{html.escape(labels.get(k, k))}</td><td>{_pct(-d['dist']) if d.get('dist') is not None else '—'}</td>"
+                    f"<td>{_shr(d.get('stopped'))}</td><td>{_shr(d.get('up'))}</td><td>{_pct_html(d.get('mean'))}</td><td>{_pct_html(d.get('med'))}</td>"
+                    f"<td>{_pct(d.get('p10'))}</td><td>{_pct(d.get('p90'))}</td></tr>")
+    return _table([("Where the stop sits", "l"), ("Stop under buy 1, median", ""), ("Stop reached", ""), ("Ended in profit", ""), ("Average", ""),
+                   ("Median", ""), ("One window in ten did worse than", ""), ("One in ten did better than", "")], rows)
+
+
 def _low_table(LB: dict, cur_key) -> str:
     """The coins' windows by where Bitcoin stood against its own 30-day low on the start day: the plan and all in on
     day one, whole and by half of the dates. cur_key: the row this window started in."""
@@ -881,7 +954,8 @@ def _month_view(plan: dict, names: list, load_fear_greed, now: float) -> None:
         f"fixed at the close of {_dy(win['anchor'])}. Day {win['day']} of {lt.MONTH_DAYS}; your 30 to 50 day range runs from {_dy(win['lo'])} to "
         f"{_dy(win['hi'])}. The next window fixes itself at the close of {_dy(last_day)}. Prices and reads refresh every five minutes.</div>",
         unsafe_allow_html=True)
-    st.info("This page tracks a plan; it does not give advice. A signal (strong buy, buy, hold, sell, strong sell) says where the price is against the window's levels. Nothing here is a "
+    st.info("This page tracks a plan; it does not give advice. Strong buy, buy and hold say whether the plan's reads of the market and of the name "
+            "support starting now; sell, strong sell and stop say where the price is against the window's levels. Nothing here is a "
             "forecast: the ranges and the tables are what prices did before, and the choice of names and amounts is yours.", icon="ℹ️")
     with st.expander("How the window works: the method"):
         st.markdown(_MONTH_METHOD.format(anchor=_dy(win["anchor"]), end=_dy(last_day)))
@@ -890,6 +964,8 @@ def _month_view(plan: dict, names: list, load_fear_greed, now: float) -> None:
 
     # ── every name: price, daily history, the window's levels and state, the candle reads ──
     bells = _bells(tuple(r["sym"] for r in names))
+    btc_bars = _daily("BTCUSDT", 1000)
+    mk = lt.month_market([b[3] for b in btc_bars])          # the two market reads behind BUY and HOLD: Bitcoin's, the same for every coin
     live = {}
     for r in names:
         stock = bool(r.get("stock"))
@@ -905,8 +981,11 @@ def _month_view(plan: dict, names: list, load_fear_greed, now: float) -> None:
         since = [b for b in full if b[0] >= win["start"]]
         state = lt.month_walk(lv, since) if lv else None
         b4 = _h4(r["sym"])
-        live[r["tk"]] = {"price": price, "ind": lt.indicators(hist, price, stock), "lv": lv, "state": state,
-                         "sig": lt.month_signal(lv, state, price) if lv else None,
+        fall = lt.month_falling(closes + [price])              # the name's own read, on its completed closes and the price now
+        read = lt.month_read(mk.get("n"), fall.get("hard"), stock)
+        live[r["tk"]] = {"price": price, "ind": lt.indicators(hist, price, stock), "lv": lv, "state": state, "fall": fall, "read": read,
+                         "sig": lt.month_signal(lv, state, price, read) if lv else None,
+                         "why": lt.month_why(lv, state, price, mk.get("n"), fall.get("hard"), stock) if lv else None,
                          "r7": (price / closes[-n7] - 1.0) if len(closes) >= n7 else None,
                          "day20": lt.swing_read(hist, price, 20), "high20": lt.closing_high(closes, 20),
                          "h4": lt.swing_read(b4[:-1], price, 30) if b4 else {},
@@ -914,7 +993,6 @@ def _month_view(plan: dict, names: list, load_fear_greed, now: float) -> None:
 
     # ── the market for this window ──
     st.markdown("#### The market for this window")
-    btc_bars = _daily("BTCUSDT", 1000)
     br = lt.btc_read([b[3] for b in btc_bars], plan, now)
     under = br["vs200"] is not None and br["vs200"] < 0
     side = lambda v: "above" if v > 0 else "below"
@@ -965,6 +1043,30 @@ def _month_view(plan: dict, names: list, load_fear_greed, now: float) -> None:
             f"About {cur.get('periods', 0)} separate 40-day periods stand behind it. It is one read of the market, the same for every name: it ranks "
             f"no name and forecasts nothing.</div>", unsafe_allow_html=True)
 
+    # the two market reads behind BUY and HOLD, and what the plan did from start days with as many of them true
+    SG = (mo.get("signal") or {}).get("coins") or {}
+    if mk.get("n") is not None:
+        lvl = lt.month_read(mk["n"], False)
+        go = lambda ok: "<b style='color:#34c26b'>go</b>" if ok else "<b style='color:#ff6b6b'>wait</b>"
+        says = (f"a coin that is at its buy level and not falling hard reads {_key_chip(lt.MONTH_SIGNALS, lvl)}" if lvl != "HOLD"
+                else f"every coin reads {_key_chip(lt.MONTH_SIGNALS, 'HOLD')}: the rule says do not start now")
+        txt = (f"<b>The market read: {mk['n']} of 2.</b> Bitcoin is {_mag(mk['gap20'])} {'above' if mk['gap20'] >= 0 else 'under'} the average of its "
+               f"last {lt.MONTH_MKT_AVG} daily closes: {go(mk['above'])}. Its change over {lt.MONTH_MKT_LOOK} days is {_pct(mk['ret30'])}: {go(mk['steady'])} "
+               f"(the line is {_pct(lt.MONTH_MKT_MIN)}). With {mk['n']} of 2, {says}.")
+        rec, anyr = (SG.get("all") or {}).get(lvl) or {}, (SG.get("all") or {}).get("any") or {}
+        if (rec.get("plan") or {}).get("n") and (anyr.get("plan") or {}).get("n"):
+            txt += (f" Past windows that started on such a day: this plan ended in profit <b>{_shr(rec['plan'].get('up'))}</b> of the time, "
+                    f"{_pct(rec['plan'].get('mean'))} on average, and its stop was reached in {_shr(rec.get('stopped'))}; from every start day: "
+                    f"{_shr(anyr['plan'].get('up'))}, {_pct(anyr['plan'].get('mean'))} and {_shr(anyr.get('stopped'))}.")
+            kr, ka = (SG.get(kind) or {}).get(lvl) or {}, (SG.get(kind) or {}).get("any") or {}
+            if (kr.get("plan") or {}).get("n") and (ka.get("plan") or {}).get("n"):
+                txt += (f" With Bitcoin {'under' if under else 'above'} its 200-day average, as now: {_shr(kr['plan'].get('up'))}, "
+                        f"{_pct(kr['plan'].get('mean'))} and {_shr(kr.get('stopped'))}, from about {kr.get('periods', 0)} separate 40-day periods, "
+                        f"against {_shr(ka['plan'].get('up'))}, {_pct(ka['plan'].get('mean'))} and {_shr(ka.get('stopped'))} from every start day "
+                        "in such a market.")
+            txt += " The reads were found by looking back and have no forward record yet; they are not a forecast."
+        st.markdown(f"<div class='lt-do'>{txt}</div>", unsafe_allow_html=True)
+
     # ── the reads ──
     st.markdown("#### The read: each name on its candles")
     rows = []
@@ -972,7 +1074,7 @@ def _month_view(plan: dict, names: list, load_fear_greed, now: float) -> None:
         L = live[r["tk"]]
         nm = f"<td><b>{r['tk']}</b> <span class='mu'>{html.escape(r['name'])}</span></td>"
         if L.get("price") is None:
-            rows.append(f"<tr>{nm}<td colspan='12' class='l mu'>price feed unavailable</td></tr>")
+            rows.append(f"<tr>{nm}<td colspan='13' class='l mu'>price feed unavailable</td></tr>")
             continue
         i, d20, h4, bl = L.get("ind") or {}, L.get("day20") or {}, L.get("h4") or {}, L.get("bells")
         rsi = i.get("rsi")
@@ -985,19 +1087,24 @@ def _month_view(plan: dict, names: list, load_fear_greed, now: float) -> None:
         hi20 = L.get("high20")
         rows.append(
             f"<tr>{nm}<td>{lt.fmt(L['price'])}</td><td class='l'>{_key_chip(lt.MONTH_SIGNALS, L.get('sig'))}</td>"
+            f"<td class='l mu'>{_month_why(L)}</td>"
             f"<td class='l'>{_trend_chip(i.get('key'))}</td><td>{_pct_html(i.get('vs50'))}</td>"
             f"<td>{'—' if rsi is None else f'{rsi:.0f}'}</td><td>{_pct_html(L.get('r7'))}</td><td>{_pct_html(i.get('r30'))}</td>"
             f"<td class='l'>{_key_chip(lt.SWINGS, d20.get('key'))}</td><td>{'—' if hi20 is None else 'yes' if hi20 else 'no'}</td>"
             f"<td>{_rng(h4['low'], h4['high']) if h4 else '—'}</td><td class='l'>{place}</td><td class='l'>{bell}</td></tr>")
-    st.markdown(_table([("Name", ""), ("Price now", ""), ("Plan signal", "l"), ("Trend", "l"), ("Against its 50-day average", ""), ("RSI, 14 days", ""),
+    st.markdown(_table([("Name", ""), ("Price now", ""), ("Plan signal", "l"), ("Why", "l"), ("Trend", "l"), ("Against its 50-day average", ""), ("RSI, 14 days", ""),
                         ("Last 7 days", ""), ("Last 30 days", ""), ("20-day structure", "l"), ("Closed at a 20-day high", ""),
                         ("4h swing: low to high", ""), ("Place in the 4h swing", "l"), (f"Telegram bells, {BELL_DAYS} days", "l")], rows),
                 unsafe_allow_html=True)
     st.markdown(_month_signal_legend(), unsafe_allow_html=True)
     sleg = " &nbsp; ".join(f"{_key_chip(lt.SWINGS, k)} <span style='opacity:.75;font-size:.8rem'>{lt.SWINGS[k][3]}</span>" for k in lt.SWINGS)
     st.markdown(f"<div style='margin:8px 0 2px;line-height:2.1'>{sleg}</div>", unsafe_allow_html=True)
-    st.caption("The plan signal is the window's rule on the price: where it sits against the name's two buys, two sells and stop (the plan table "
-               "below has each level). It is not a rating worked out from the reads beside it, and it is not a forecast. "
+    st.caption("The plan signal says whether this is a time to start the plan for the name. STRONG BUY and BUY need three things: the market reads "
+               "(Bitcoin at or above its 20-day average; its 30-day change not worse than −5%), the name not falling hard (more than 10% under its "
+               "own 20-day average, or down more than 25% in 30 days), and the price at its buy level. HOLD means do not start now, and the Why "
+               "column says which of the three is missing. The trend, RSI and structure columns beside it are not part of the signal: on their "
+               "own they did not sort the next 40 days (the history part has that table). The signal's record is in the history part too; it is "
+               "the rule's read, not a forecast and not advice. "
                "Trend, RSI and the 20-day structure come from each name's completed daily candles; the 4h swing is the desk's own frame (the last 30 "
                "four-hour candles, five days). Stocks count trading days (5 and 21 sessions for the 7 and 30 day columns). The bells are the entry "
                "bells that rang on Telegram. They time a trade of hours to a few days: held as a swing, the desk's signals since July did the same "
@@ -1012,7 +1119,7 @@ def _month_view(plan: dict, names: list, load_fear_greed, now: float) -> None:
         lv, stt = L.get("lv"), L.get("state")
         if L.get("price") is None or not lv:
             why = "price feed unavailable" if L.get("price") is None else "levels not ready: the anchor day's close is not in the feed yet, or the history is too short"
-            rows.append(f"<tr>{nm}<td colspan='9' class='l mu'>{why}</td></tr>")
+            rows.append(f"<tr>{nm}<td colspan='10' class='l mu'>{why}</td></tr>")
             continue
         done = []
         if stt["filled"][1]:
@@ -1027,15 +1134,20 @@ def _month_view(plan: dict, names: list, load_fear_greed, now: float) -> None:
             f"<tr>{nm}<td class='l'>{_key_chip(lt.MONTH_SIGNALS, L.get('sig'))}</td><td>{lt.fmt(p)}</td>"
             f"<td>{lt.fmt(lv['rungs'][0])} <span class='mu'>{_pct(p / lv['rungs'][0] - 1)}</span></td>"
             f"<td>{lt.fmt(lv['rungs'][1])} <span class='mu'>−{lv['depths'][1] * 100:.0f}%</span></td>"
-            f"<td>{lt.fmt(lv['stop'])} <span class='mu'>−{lv['stop_depth'] * 100:.0f}%</span></td>"
+            f"<td>{lt.fmt(lv['stop'])} <span class='mu'>−{lv['stop_depth'] * 100:.0f}%{' · limit' if lv.get('capped') else ''}</span></td>"
+            f"<td>{_pct(lv['stop'] / p - 1)}</td>"
             f"<td>{lt.fmt(lv['tps'][0])} <span class='mu'>{_pct(lv['tps'][0] / lv['px0'] - 1)}</span></td>"
             f"<td>{lt.fmt(lv['tps'][1])} <span class='mu'>{_pct(lv['tps'][1] / lv['px0'] - 1)}</span></td>"
             f"<td>{_pct_html(lv['worst'])}</td><td class='l'>{' · '.join(done) if done else '<span class=mu>nothing yet</span>'}</td></tr>")
-    st.markdown(_table([("Name", ""), ("Plan signal", "l"), ("Price now", ""), ("Buy 1: half · price against it", ""), ("Buy 2: half · the dip", ""),
-                        ("Stop", ""), ("Sell 1: half", ""), ("Sell 2: the rest", ""), ("Both buys, then the stop", ""), ("Reached so far", "l")], rows),
+    st.markdown(_table([("Name", ""), ("Plan signal", "l"), ("Price now", ""), ("Buy 1: half · price against it", ""), ("Buy 2: half · half-way to the stop", ""),
+                        ("Stop · under buy 1", ""), ("Stop from the price now", ""), ("Sell 1: half", ""), ("Sell 2: the rest", ""),
+                        ("Both buys, then the stop", ""), ("Reached so far", "l")], rows),
                 unsafe_allow_html=True)
     st.markdown(_month_signal_legend(), unsafe_allow_html=True)
-    st.caption("The percentages beside buy 2, the stop and the sells are measured from buy 1. \"Both buys, then the stop\" is the loss on the name's "
+    st.caption("The percentages beside buy 2, the stop and the sells are measured from buy 1. The stop is the dip a price with the name's own daily "
+               "moves and no trend reaches in about 45 of 100 windows, and never further than 20%: \"limit\" marks a name whose own moves would put "
+               "it further, so for that name the stop is reached more often. \"Stop from the price now\" is the same level measured from the live "
+               "price. \"Both buys, then the stop\" is the loss on the name's "
                "money when both halves are bought and the stop is then reached: the largest loss the plan allows, before fees and gaps. "
                "The stocks are read through their tokenized tickers, which trade thinly outside US hours: a stray wick there can mark a level as reached.")
     with st.expander("In money: the two buys and the loss at the stop"):
@@ -1064,6 +1176,39 @@ def _month_view(plan: dict, names: list, load_fear_greed, now: float) -> None:
         other = "above" if under else "under"
         said = {"under": "Bitcoin under its 200-day average" + (", as now" if under else ""),
                 "above": "Bitcoin above its 200-day average" + ("" if under else ", as now")}
+        # what each signal level did before
+        if ((SG.get("all") or {}).get("any") or {}).get("n"):
+            st.markdown("##### What each signal level did before")
+            st.markdown("**The coins on this page, every start day**")
+            st.markdown(_signal_table(SG.get("all") or {}, lt.MONTH_READS), unsafe_allow_html=True)
+            if ((SG.get(kind) or {}).get("any") or {}).get("n"):
+                st.markdown(f"**The coins, started with {said[kind]}**")
+                st.markdown(_signal_table(SG.get(kind) or {}, lt.MONTH_READS), unsafe_allow_html=True)
+            sall = (SG.get("all") or {}).get("any") or {}
+            st.caption(f"Every past daily close of the coins on this page taken as a start day ({sall.get('n', 0):,} of them, about {sall.get('periods', 0)} "
+                       "separate 40-day periods), sorted by what the signal's reads said that day, with the price at buy 1. STRONG BUY: both market "
+                       "reads true and the coin not falling hard. BUY: one of the two. HOLD: neither, or the coin falling hard. Read it as it is: "
+                       "the best level ended in profit about half the time, with the stop reached in close to half of its windows; what it changed "
+                       "is the average and the share against HOLD. BUY, with one read, did about as well as STRONG BUY while Bitcoin was under its "
+                       "200-day average and about as badly as HOLD while it was above, so overall it is no better than any start day. The reads were "
+                       "chosen by looking back on these same windows, the start days overlap, only coins that still trade are counted and fees are "
+                       "left out. There is no forward record yet.")
+            SS = ((mo.get("signal") or {}).get("stocks") or {})
+            if ((SS.get("all") or {}).get("any") or {}).get("n"):
+                with st.expander(f"The stocks with ten years of history ({', '.join(SS.get('names') or [])})"):
+                    st.markdown(_signal_table(SS.get("all") or {}, ("BUY", "HOLD")), unsafe_allow_html=True)
+                    st.caption("The market reads are Bitcoin's and are not applied to a stock. Of the reads tried on the stocks themselves, only "
+                               "\"falling hard\" set windows apart, and it rests on a few hundred start days. Both stocks rose through most of these "
+                               "years, which flatters every row.")
+        # the stop: how far, how often
+        TB = ((mo.get("stops") or {}).get("coins") or {}).get(kind) or {}
+        if (TB.get("plan") or {}).get("n"):
+            st.markdown("##### The stop: how far, how often")
+            st.markdown(_stops_table(TB, (mo.get("stops") or {}).get("order") or [], (mo.get("stops") or {}).get("labels") or {}), unsafe_allow_html=True)
+            st.caption(f"The coins on this page, started with {said[kind]}: the same start days and the same sells, only the stop and buy 2 moved. "
+                       "The average barely changes with the stop's distance. A closer stop is reached more often and loses less each time; a "
+                       "further one is reached seldom and loses more. So a closer stop does not make a window more likely to end in profit: it "
+                       "caps what one bad window costs. Before fees; a gap through the stop is not counted.")
         for grp, what in (("coins", "the coins on this page"), ("btc", "Bitcoin")):
             blk = (M.get(grp) or {}).get(kind) or {}
             if blk.get("n"):
@@ -1135,10 +1280,13 @@ def _month_view(plan: dict, names: list, load_fear_greed, now: float) -> None:
             st.markdown(_low_table(LB, bl.get("key")), unsafe_allow_html=True)
             st.caption(f"The coins on this page, started with {said[kind]}, sorted by where Bitcoin's close stood against its lowest close of the 30 days "
                        "up to the start day; the 5% and 15% cuts are round numbers set once. \"Steadily\" is the rule of the table above: two points or "
-                       "more in the average and in the share ending in profit, in both halves of the dates. Three market reads were tried (Bitcoin "
-                       "against its 50-day average, its last seven days, its 30-day low) and this is the one that showed a difference, which flatters "
-                       "it. The start days overlap, so each row rests on the count of separate periods beside it. It is the same read for every name: "
-                       "it ranks none of them and it is not a forecast.")
+                       "more in the average and in the share ending in profit, in both halves of the dates. This was the first market read tested, with the "
+                       "stop the plan had until 30 Dec 2026: three "
+                       "were tried then (Bitcoin against its 50-day average, its last seven days, its 30-day low) and this is the one that showed a "
+                       "difference then, which flatters it; the table shows it with the stop where it is now. "
+                       "It is not part of the signal: the signal's two reads come from the wider test that followed "
+                       "(\"What each signal level did before\"). The start days overlap, so each row rests on the count of separate periods beside it. "
+                       "It is the same read for every name: it ranks none of them and it is not a forecast.")
     else:
         st.caption("The history tables are not in this build.")
 

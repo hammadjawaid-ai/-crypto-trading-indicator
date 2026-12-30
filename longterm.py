@@ -392,23 +392,35 @@ MONTH_DAYS = 40                          # one window, the middle of "roughly 30
 MONTH_LO, MONTH_HI = 30, 50              # his range, shown as two dates
 MONTH_BARS = {False: 40, True: 28}       # daily bars in one window: a coin trades every day, a stock about 28 sessions in 40 days
 MONTH_ANCHOR0 = 1798502400               # open of the daily candle of 29 Dec 2026 (UTC): the first window's levels come from its close
-MONTH_P_BUY2 = 0.5                       # buy 2 = the dip reached in about one in two windows with no trend
-MONTH_P_STOP = 0.15                      # the stop = the dip reached in about one in seven
+# The stop and buy 2 since 30 Dec 2026 (user: "in short term investments the stops are too far"). Before that buy 2 sat at the dip reached
+# in about one of two no-trend windows and the stop at the dip reached in about one of seven: 21% to 50% under buy 1 on this list.
+MONTH_P_STOP = 0.45                      # the stop = the dip a price with no trend reaches in about 45 of 100 windows ...
+MONTH_STOP_CAP = 0.20                    # ... and never further than 20% under buy 1
+MONTH_BUY2_AT = 0.5                      # buy 2 sits half-way between buy 1 and the stop
+MONTH_P_FAR = (0.5, 0.15)                # the rule before (buy 2 / the stop by their odds): kept for the history table that compares the two
 MONTH_P_SELL = (0.5, 0.25)               # sell 1 / sell 2 = the rises reached in about one in two / one in four
 MONTH_W = (0.5, 0.5)                     # two buys, half the name's money each
 MONTH_TP_FRACS = (0.5, 1.0)              # sell 1 sells half of what is held, sell 2 the rest
 MONTH_MIN_RET = {False: 180, True: 126}  # daily moves needed before a name gets levels
 # plan state for the window -> (label, chip background, chip text, meaning)
 MONTH_SIGNALS = {
-    "STRONG_BUY": ("STRONG BUY", "#0b6b2e", "#ffffff", "price is at or under buy 2: the second half's level"),
-    "BUY": ("BUY", "#1f9d55", "#ffffff", "price is at or under buy 1 (or within 2% above it) and above buy 2"),
-    "HOLD": ("HOLD", "#5b6472", "#ffffff", "price is above buy 1 and under sell 1: no level of the plan is at the price"),
+    "STRONG_BUY": ("STRONG BUY", "#0b6b2e", "#ffffff", "both market reads say go, the name is not falling hard, and the price is at its buy level"),
+    "BUY": ("BUY", "#1f9d55", "#ffffff", "one of the two market reads says go (a stock: no market read applies), the name is not falling hard, and the price is at its buy level"),
+    "HOLD": ("HOLD", "#5b6472", "#ffffff", "do not start now: no market read says go, or the name is falling hard, or the price is above its buy level"),
     "TP": ("SELL", "#2a78d6", "#ffffff", "price has reached sell 1: the plan sells half of what is held there"),
     "STRONG_SELL": ("STRONG SELL", "#1b4f9c", "#ffffff", "price has reached sell 2: the plan sells the rest there"),
     "STOP": ("STOP HIT", "#b02a2a", "#ffffff", "price reached the stop: the window has ended for this name"),
     "DONE": ("SOLD OUT", "#7a5cc4", "#ffffff", "both halves were bought and sell 2 sold the rest: the window has ended for this name"),
 }
 MONTH_SIGNAL_ORDER = ("STRONG_BUY", "BUY", "HOLD", "TP", "STRONG_SELL", "STOP", "DONE")
+# The analysis behind BUY and HOLD (user 2026-12-30: "they should be a lbased ont eh analysis that is it a good time to buy or just hold and
+# dont buy ... BUT ON BROADER PICTURE"): two reads of the market, the same for every coin, and one read of the name itself. Found on the
+# replay of every past 40-day window (research_meta/shortstop_1230, 30 Dec): the market reads sorted the windows in both halves of weak and
+# of strong markets and for averages of 10 to 50 days; a name's own trend reads did not. They have no forward record.
+MONTH_MKT_AVG = 20                       # market read 1: Bitcoin at or above the average of its last 20 daily closes
+MONTH_MKT_LOOK, MONTH_MKT_MIN = 30, -0.05    # market read 2: Bitcoin's change over 30 daily candles is not worse than -5%
+MONTH_FALL_AVG, MONTH_FALL_LOOK, MONTH_FALL_MIN = -0.10, 30, -0.25    # falling hard: over 10% under its 20-day average, or down over 25% in 30 daily candles
+MONTH_READS = ("STRONG_BUY", "BUY", "HOLD")   # the analysis levels, best first
 # Bitcoin against its own 30-day low on the day a window is fixed (user 2026-12-30: "Add it"): one market read, the same
 # for every name. LOW = under the first cut, MID = between the two, HIGH = at or above the second.
 MONTH_LOW_LOOK = 30                      # Bitcoin's close against its lowest close of this many days, the day itself included
@@ -450,19 +462,89 @@ def month_vol(closes, stock: bool = False):
 
 
 def month_levels_from(px: float, vol_d: float, stock: bool = False) -> dict:
-    """The window's levels from the anchor close and the daily move size: buy 1 at the close, buy 2 at the dip a
-    price with no trend reaches in about one in two windows, the stop at the dip reached in about one in seven,
-    and two sells at the rises reached in about one in two and one in four. A row walk() can replay."""
+    """The window's levels from the anchor close and the daily move size: buy 1 at the close; the stop at the dip a
+    price with no trend reaches in about 45 of 100 windows, never further than 20% under buy 1; buy 2 half-way
+    between buy 1 and the stop; and two sells at the rises reached in about one in two and one in four.
+    stop_free: the stop's distance before the 20% limit; capped: the limit set it. A row walk() can replay."""
     s = float(vol_d) * math.sqrt(MONTH_BARS[bool(stock)])
     z = lambda p: _N.inv_cdf(p / 2.0)             # a level touched with odds p inside the window sits this many window-moves away
     px = float(px)
-    buy2, stop = px * math.exp(s * z(MONTH_P_BUY2)), px * math.exp(s * z(MONTH_P_STOP))
+    free = 1.0 - math.exp(s * z(MONTH_P_STOP))
+    depth = min(free, MONTH_STOP_CAP)
+    buy2, stop = px * (1.0 - depth * MONTH_BUY2_AT), px * (1.0 - depth)
     tps = [px * math.exp(-s * z(p)) for p in MONTH_P_SELL]
     half = [px * math.exp(s * q) for q in (-0.6744897501960817, 0.6744897501960817)]     # where half of no-trend windows END between
     units = MONTH_W[0] / px + MONTH_W[1] / buy2
     return {"px0": px, "rungs": [px, buy2], "stop": stop, "tps": tps, "vol_d": float(vol_d), "s": s, "end_half": half,
             "depths": [0.0, 1.0 - buy2 / px], "stop_depth": 1.0 - stop / px, "worst": units * stop - 1.0,
-            "avg_full": 1.0 / units}
+            "avg_full": 1.0 / units, "stop_free": free, "capped": bool(free > MONTH_STOP_CAP)}
+
+
+def month_levels_far(px: float, vol_d: float, stock: bool = False) -> dict:
+    """The levels by the rule before 30 Dec 2026 (buy 2 at the dip reached in about one of two no-trend windows, the
+    stop at the dip reached in about one of seven), same sells: only the history table that compares the stops reads it."""
+    s = float(vol_d) * math.sqrt(MONTH_BARS[bool(stock)])
+    z = lambda p: _N.inv_cdf(p / 2.0)
+    px = float(px)
+    return {"px0": px, "rungs": [px, px * math.exp(s * z(MONTH_P_FAR[0]))], "stop": px * math.exp(s * z(MONTH_P_FAR[1])),
+            "tps": [px * math.exp(-s * z(p)) for p in MONTH_P_SELL]}
+
+
+def month_market(closes) -> dict:
+    """The two reads of the market from Bitcoin's daily closes, oldest first, the last one the day being judged
+    (on the page: the live price). gap20: the last close against the average of the last 20, itself included;
+    above: it is at or above that average. ret30: the change over 30 daily candles; steady: it is not worse
+    than -5%. n: how many of the two are true (None when either cannot be read)."""
+    c = [float(x) for x in closes if x is not None]
+    out = {"gap20": None, "above": None, "ret30": None, "steady": None, "n": None}
+    if len(c) >= MONTH_MKT_AVG:
+        avg = sum(c[-MONTH_MKT_AVG:]) / MONTH_MKT_AVG
+        if avg > 0:
+            out["gap20"] = c[-1] / avg - 1.0
+            out["above"] = bool(c[-1] >= avg)
+    if len(c) > MONTH_MKT_LOOK and c[-MONTH_MKT_LOOK - 1] > 0:
+        out["ret30"] = c[-1] / c[-MONTH_MKT_LOOK - 1] - 1.0
+        out["steady"] = bool(out["ret30"] >= MONTH_MKT_MIN)
+    if out["above"] is not None and out["steady"] is not None:
+        out["n"] = int(out["above"]) + int(out["steady"])
+    return out
+
+
+def month_falling(closes) -> dict:
+    """A name's own read from its daily closes (oldest first, the last one the day being judged): gap20 = the last
+    close against the average of the last 20, ret30 = the change over 30 daily candles, hard = True when it is more
+    than 10% under that average or down more than 25% over those candles. hard is None with too few closes."""
+    c = [float(x) for x in closes if x is not None]
+    out = {"gap20": None, "ret30": None, "hard": None}
+    if len(c) >= MONTH_MKT_AVG:
+        avg = sum(c[-MONTH_MKT_AVG:]) / MONTH_MKT_AVG
+        if avg > 0:
+            out["gap20"] = c[-1] / avg - 1.0
+    if len(c) > MONTH_FALL_LOOK and c[-MONTH_FALL_LOOK - 1] > 0:
+        out["ret30"] = c[-1] / c[-MONTH_FALL_LOOK - 1] - 1.0
+    if out["gap20"] is not None and out["ret30"] is not None:
+        out["hard"] = bool(out["gap20"] < MONTH_FALL_AVG or out["ret30"] < MONTH_FALL_MIN)
+    return out
+
+
+def month_read(mkt_n, hard, stock: bool = False):
+    """The analysis level for starting the plan now, a MONTH_READS key: HOLD when the name is falling hard; a coin
+    otherwise STRONG_BUY with both market reads true, BUY with one, HOLD with none; a stock otherwise BUY (the
+    market reads are Bitcoin's and no read of its own sorted a stock's windows). None when a read it needs is missing."""
+    if hard is None:
+        return None
+    if hard:
+        return "HOLD"
+    if stock:
+        return "BUY"
+    if mkt_n is None:
+        return None
+    return "STRONG_BUY" if mkt_n >= 2 else "BUY" if mkt_n == 1 else "HOLD"
+
+
+def _month_at_buy(levels: dict, price: float) -> bool:
+    """At its buy level: at or under buy 1, or within BUY_TOL above it. Above that the stop is further away than the plan says."""
+    return price <= levels["rungs"][0] * (1.0 + BUY_TOL)
 
 
 def month_levels(bars, win: dict, stock: bool = False):
@@ -493,10 +575,11 @@ def month_walk(levels: dict, bars) -> dict:
     return st
 
 
-def month_signal(levels: dict, state: dict, price: float | None) -> str:
-    """Plan state for the window, as a MONTH_SIGNALS key: DONE once both halves were bought and sell 2 sold the rest, STOP once the stop was
-    reached, STRONG_SELL at or above sell 2, TP (shown as SELL) at or above sell 1, STRONG_BUY at or under buy 2, BUY at or under buy 1
-    (within BUY_TOL above it), HOLD otherwise."""
+def month_signal(levels: dict, state: dict, price: float | None, read=None) -> str:
+    """The window's signal, as a MONTH_SIGNALS key. The plan's own levels come first: DONE once both halves were bought and sell 2 sold the
+    rest, STOP once the stop was reached, STRONG_SELL at or above sell 2, TP (shown as SELL) at or above sell 1. Under sell 1 it answers
+    "is this a time to start": HOLD while the price is above its buy level (more than BUY_TOL over buy 1), otherwise the analysis level
+    `read` (month_read: STRONG_BUY / BUY / HOLD), and HOLD when that level cannot be read."""
     if state.get("done"):
         return "DONE"
     if state.get("stopped") or (price is not None and price <= levels["stop"]):
@@ -507,11 +590,34 @@ def month_signal(levels: dict, state: dict, price: float | None) -> str:
         return "STRONG_SELL"
     if price >= levels["tps"][0]:
         return "TP"
-    if price <= levels["rungs"][1]:
-        return "STRONG_BUY"
-    if price <= levels["rungs"][0] * (1.0 + BUY_TOL):
-        return "BUY"
-    return "HOLD"
+    if not _month_at_buy(levels, price):
+        return "HOLD"
+    return read if read in MONTH_READS else "HOLD"
+
+
+def month_why(levels: dict, state: dict, price: float | None, mkt_n=None, hard=None, stock: bool = False) -> str:
+    """Why month_signal reads what it reads, as a short key in the same order: DONE, STOP, NOPRICE, SELL2, SELL1, ABOVE (the price is
+    above its buy level), NOREAD (a read is missing), FALLING (the name is falling hard), STOCK (a stock: no market read applies),
+    MKT2 / MKT1 / MKT0 (how many of the two market reads say go)."""
+    if state.get("done"):
+        return "DONE"
+    if state.get("stopped") or (price is not None and price <= levels["stop"]):
+        return "STOP"
+    if price is None:
+        return "NOPRICE"
+    if price >= levels["tps"][-1]:
+        return "SELL2"
+    if price >= levels["tps"][0]:
+        return "SELL1"
+    if not _month_at_buy(levels, price):
+        return "ABOVE"
+    if hard is None or (mkt_n is None and not stock):
+        return "NOREAD"
+    if hard:
+        return "FALLING"
+    if stock:
+        return "STOCK"
+    return "MKT2" if mkt_n >= 2 else "MKT1" if mkt_n == 1 else "MKT0"
 
 
 def swing_read(bars, price: float | None = None, look: int = 30) -> dict:
