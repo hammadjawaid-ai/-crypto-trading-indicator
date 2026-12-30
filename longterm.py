@@ -1,8 +1,10 @@
 """📈 Long Term Investment — the plan tracker's logic (user 2026-11-14). No Streamlit in here.
 
 The plan is FROZEN in longterm_data/plan.json: for each name, three buy tranches, a stop one step under the
-last one, and three take-profits (1.5x / 2x / 3x the plan-date price). The first ten names are frozen at the
-13 Nov 2026 close; a name added later (2026-11-15: WLD, TAO, HYPE, ONDO, LINK, QNT) carries its own plan date.
+last one, and three take-profits (1.5x / 2x / 3x the plan-date price). All sixteen names were re-frozen at the
+29 Dec 2026 close (user 2026-12-30: "long term investment section can you redo as per current market dynamics"
+· "give me indicators work and methods and expectations and predicitons accordingly");
+the first plan stood at the 13 / 14 Nov 2026 closes. A name added later carries its own plan date.
 This module walks the daily candles since each name's plan date to say which orders the market has reached,
 finds the "holds above" triggers for adding when price rises instead of dipping, labels where the live price
 sits against the fixed levels, and works out what each sell level would return. For names really held it
@@ -10,7 +12,12 @@ builds the position from the recorded fills; for names being weighed it prices t
 
 The labels (STRONG BUY / BUY / ADD / HOLD / TAKE PROFIT / STOP) are plan states: they say which zone of the
 plan the price is in. They are not forecasts and not advice. Re-anchor the plan by re-running
-research_meta/portfolio_1114/freeze_plan.py.
+research_meta/portfolio_1114/build_data.py and then freeze_plan.py --reanchor.
+
+indicators() reads where a name stands on its own daily candles (50-day and 200-day averages, RSI, 30 / 90
+day change, the fall from its 52-week high) and names its trend; cycle_read() is Bitcoin's cycle clock.
+longterm_data/outlook.json holds what history says from a market like the plan date's (the entry methods side
+by side, each name's range and past results, the earlier cycles), frozen with the plan.
 """
 from __future__ import annotations
 
@@ -19,6 +26,7 @@ import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLAN_PATH = os.path.join(HERE, "longterm_data", "plan.json")
+OUTLOOK_PATH = os.path.join(HERE, "longterm_data", "outlook.json")
 WORKBOOK_HTML = os.path.join(HERE, "longterm_data", "workbook.html")
 WORKBOOK_PDF = os.path.join(HERE, "longterm_data", "workbook.pdf")
 PICKS_FILE = ".longterm_portfolio.json"
@@ -46,6 +54,16 @@ SIGNALS = {
     "STOP": ("STOP HIT", "#b02a2a", "#ffffff", "price reached the stop: the plan for this name has ended"),
 }
 SIGNAL_ORDER = ("STRONG_BUY", "BUY", "ADD", "HOLD", "TP", "STOP")
+
+# trend key -> (label, chip background, chip text, meaning): where the price sits against its own two averages
+TRENDS = {
+    "UP": ("UPTREND", "#1f9d55", "#ffffff", "price is above its 50-day and its 200-day average"),
+    "PULLBACK": ("PULLBACK", "#b7791f", "#ffffff", "price is under its 50-day average and above its 200-day"),
+    "RECOVERING": ("RECOVERING", "#2a78d6", "#ffffff", "price is above its 50-day average and still under its 200-day"),
+    "DOWN": ("DOWNTREND", "#b02a2a", "#ffffff", "price is under its 50-day and its 200-day average"),
+}
+TREND_ORDER = ("UP", "PULLBACK", "RECOVERING", "DOWN")
+RSI_N = 14
 
 _PLAN = {"mtime": None, "plan": None}
 
@@ -284,11 +302,81 @@ def next_levels(row: dict, state: dict | None, price: float, marks=None) -> tupl
     return nb, na
 
 
+def indicators(bars, price: float | None = None, stock: bool = False) -> dict:
+    """Where a name stands on its own daily candles. bars: COMPLETED daily bars (ts, high, low, close),
+    oldest first; price: the live price (default: the last close). Returns the 50-day and 200-day averages
+    with the gap to each, the 14-day RSI of the closes, the change over 30 and 90 days (21 and 63 sessions
+    for a stock), the fall from the highest close of the last year, and the trend key (TRENDS). A piece that
+    needs more history than there is comes back None; with no bars the result is {}."""
+    c = [float(b[3]) for b in bars]
+    if not c:
+        return {}
+    p = float(price) if price is not None else c[-1]
+    n30, n90, ny = (21, 63, 252) if stock else (30, 90, 365)
+    sma = lambda k: (sum(c[-k:]) / k) if len(c) >= k else None
+    s50, s200 = sma(50), sma(200)
+    rsi = None
+    tail = c[-300:]
+    if len(tail) > RSI_N + 1:                      # Wilder's smoothing, as the workbook computes it
+        au = ad = None
+        for i in range(1, len(tail)):
+            d = tail[i] - tail[i - 1]
+            u, dn = max(d, 0.0), max(-d, 0.0)
+            au = u if au is None else au + (u - au) / RSI_N
+            ad = dn if ad is None else ad + (dn - ad) / RSI_N
+        rsi = (50.0 if not au else 100.0) if not ad else 100.0 - 100.0 / (1.0 + au / ad)      # no move at all reads as the middle
+    hi = max(max(c[-ny:]), p)
+    key = None
+    if s50 is not None and s200 is not None:
+        key = ("UP" if p > s200 else "RECOVERING") if p > s50 else ("PULLBACK" if p > s200 else "DOWN")
+    return {"price": p, "s50": s50, "s200": s200, "vs50": (p / s50 - 1.0) if s50 else None, "vs200": (p / s200 - 1.0) if s200 else None,
+            "rsi": rsi, "r30": (p / c[-n30] - 1.0) if len(c) >= n30 else None, "r90": (p / c[-n90] - 1.0) if len(c) >= n90 else None,
+            "from_hi": p / hi - 1.0, "key": key}
+
+
+def cycle_read(bars, plan: dict, now_ts: float) -> dict:
+    """Bitcoin's cycle clock from daily bars (ts, high, low, close), oldest first: the day count since the
+    cycle top, the fall from it now, and the lowest close since the top with its day, its fall and how far
+    the price stands above it. Everything is None when the plan has no top or the bars do not reach it."""
+    out = {"day": None, "from_top": None, "low": None, "low_day": None, "low_from_top": None, "off_low": None}
+    top = plan.get("btc") or {}
+    if not top.get("top") or not top.get("top_ts"):
+        return out
+    t0, tp = float(top["top_ts"]), float(top["top"])
+    seg = [(float(b[0]), float(b[3])) for b in bars if float(b[0]) >= t0]
+    if not seg or seg[0][0] - t0 > 3 * 86400:      # the frame must start at the top, or the low is not the cycle's
+        return out
+    lo_ts, lo = min(seg, key=lambda x: x[1])
+    px = seg[-1][1]
+    out.update(day=int((now_ts - t0) // 86400), from_top=px / tp - 1.0, low=lo, low_day=int((lo_ts - t0) // 86400),
+               low_from_top=lo / tp - 1.0, off_low=px / lo - 1.0)
+    return out
+
+
+_OUTLOOK = {"mtime": None, "d": None}
+
+
+def load_outlook(path: str = OUTLOOK_PATH) -> dict:
+    """What history says from a market like the plan date's, frozen with the plan (cached by file time).
+    {} when the file is missing or unreadable: the page then leaves that part out."""
+    try:
+        mt = os.path.getmtime(path)
+        if _OUTLOOK["d"] is None or _OUTLOOK["mtime"] != mt:
+            with open(path, encoding="utf-8") as f:
+                d = json.load(f)
+            _OUTLOOK.update(mtime=mt, d=d if isinstance(d, dict) else {})
+        return _OUTLOOK["d"]
+    except Exception:
+        return {}
+
+
 def btc_read(closes, plan: dict, now_ts: float) -> dict:
-    """Market strip from BTC daily closes (oldest first): price, gap to the 200-day average, fall from the
-    cycle top and the day count since it. Missing pieces come back as None."""
+    """Market strip from BTC daily closes (oldest first): price, gap to the 50-day and the 200-day average,
+    fall from the cycle top and the day count since it. Missing pieces come back as None."""
     xs = [float(x) for x in closes if x is not None]
-    out = {"price": xs[-1] if xs else None, "vs200": None, "from_top": None, "day": None}
+    out = {"price": xs[-1] if xs else None, "vs200": None, "vs50": None, "from_top": None, "day": None}
+    if len(xs) >= 50:
+        out["vs50"] = xs[-1] / (sum(xs[-50:]) / 50.0) - 1.0
     if len(xs) >= 200:
         sma = sum(xs[-200:]) / 200.0
         out["vs200"] = xs[-1] / sma - 1.0

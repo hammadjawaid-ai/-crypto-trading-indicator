@@ -597,7 +597,7 @@ def render_html(out, template_text):
 
 # ───────────────────────── the server's daily rebuild ─────────────────────────
 ENABLED = os.environ.get("LONGTERM_REBUILD", "1") != "0"      # set LONGTERM_REBUILD=0 in the environment to switch it off
-BUILD_VER = 3                    # bump when the workbook's shape changes: the server rebuilds at once, the page ignores older copies
+BUILD_VER = 4                    # bump when the workbook's shape changes: the server rebuilds at once, the page ignores older copies
 AFTER_CLOSE_S = 20 * 60          # build once the 00:00 UTC daily close is 20 minutes old
 RETRY_S = 2 * 3600               # after a failed try, wait this long before the next
 WARMUP_S = 15 * 60               # never during the first minutes after a start (the scanner's first pass)

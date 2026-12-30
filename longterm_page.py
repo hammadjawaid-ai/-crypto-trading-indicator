@@ -4,10 +4,14 @@ colors to buy strong buy hold as per our plans" · "we are buying in 3 trenches 
 instead of 3" · "show when its the time to buy the dip on the charts next buy zone … if the price hold above
 when to buy on that level as well … do the calculations and show the returns and when to sell" ·
 2026-11-15: six names added, "total will be option A at 10000 dollars option B at 12000", "a combine ROI as
-well and calculation under one table … with their marking of numbers for buying and selling").
+well and calculation under one table … with their marking of numbers for buying and selling" · 2026-12-30: "long term investment section can you
+redo as per current market dynamics" · "give me indicators work and methods and
+expectations and predicitons accordingly": the plan re-frozen at the 29 Dec close, the market read, each name's
+indicators, the entry methods side by side and what history says from here).
 
 Light by design: one daily-candle request per name plus one for BTC, cached five minutes, and nothing
-from the scanner. app.py calls render() before its shared header and market loads, then stops.
+from the scanner. The indicators are worked out from those same candles; the history tables are read from
+longterm_data/outlook.json, frozen with the plan. app.py calls render() before its shared header and market loads, then stops.
 The logic is in longterm.py; the plan levels are frozen in longterm_data/plan.json.
 """
 from __future__ import annotations
@@ -156,6 +160,196 @@ def _gain(v, base) -> str:
 def _chip(sig: dict) -> str:
     return (f"<span style='display:inline-block;padding:3px 10px;border-radius:999px;font-weight:700;font-size:.78rem;"
             f"letter-spacing:.02em;background:{sig['bg']};color:{sig['fg']};white-space:nowrap'>{html.escape(sig['label'])}</span>")
+
+
+def _trend_chip(key) -> str:
+    if key not in lt.TRENDS:
+        return "<span class='mu'>too little history</span>"
+    lab, bg, fg, _ = lt.TRENDS[key]
+    return _chip({"label": lab, "bg": bg, "fg": fg})
+
+
+def _rng(lo, hi) -> str:
+    return f"{lt.fmt(lo)} to {lt.fmt(hi)}"
+
+
+def _mag(v) -> str:
+    """A size with no sign, for a sentence that already says above or under."""
+    return f"{abs(v) * 100:.0f}%"
+
+
+def _state_key(vs50, vs200):
+    """The trend from the two gaps the strip prints, so the sentence and the numbers above it always agree."""
+    if vs50 is None or vs200 is None:
+        return None
+    return "UP" if vs50 > 0 and vs200 > 0 else "PULLBACK" if vs200 > 0 else "RECOVERING" if vs50 > 0 else "DOWN"
+
+
+def _market_read(br: dict, cy: dict, inds: dict, ol: dict, fg) -> str:
+    """Plain sentences under the market strip: the state, the cycle clock, what extreme fear has meant."""
+    out = []
+    have = [t for t, v in inds.items() if v.get("key")]
+    ab200 = [t for t in have if v_gt(inds[t].get("vs200"))]
+    key = _state_key(br.get("vs50"), br.get("vs200"))
+    if key:
+        side = lambda v: "above" if v > 0 else "under"
+        out.append(f"<b>Market state: {lt.TRENDS[key][0]}.</b> Bitcoin is {_mag(br['vs50'])} {side(br['vs50'])} its 50-day average and "
+                   f"{_mag(br['vs200'])} {side(br['vs200'])} its 200-day average. {len(ab200)} of the {len(have)} names here "
+                   f"{'is' if len(ab200) == 1 else 'are'} above {'its' if len(ab200) == 1 else 'their'} own 200-day average"
+                   + (f" ({', '.join(ab200)})." if 0 < len(ab200) <= 5 else "."))
+    prior = ((ol.get("cycle") or {}).get("prior") or [])
+    if cy.get("day") is not None and cy.get("low_day") is not None:
+        txt = (f"<b>Cycle clock: day {cy['day']} after the Oct 2025 top.</b> The lowest close so far came on day {cy['low_day']}, "
+               f"{_mag(cy['low_from_top'])} under the top; the price now is {_mag(cy['off_low'])} above that low.")
+        if prior:
+            txt += " " + " ".join(f"After the {html.escape(c['label'])} the low came on day {c['low_day']}, {_mag(c['low_dd'])} down." for c in prior)
+            txt += " Nothing marks a low as final while it is forming."
+        out.append(txt)
+    st_ = ol.get("fng") or {}
+    try:
+        fgv = int(fg["value"]) if fg else None
+    except Exception:
+        fgv = None
+    if fgv is not None and fgv <= 25 and st_.get("n_low") and st_.get("med_low") is not None:
+        out.append(f"<b>Fear &amp; Greed reads {fgv}. Extreme fear is not a signal by itself.</b> Readings of 15 or less were followed 12 months later "
+                   f"by a Bitcoin median of {_pct(st_['med_low'])}, in profit in {st_['up_low'] * 100:.0f}% of cases ({st_['n_low']} days), against "
+                   f"{_pct(st_['med_all'])} and {st_['up_all'] * 100:.0f}% for any day.")
+    return ("<div class='lt-do'>" + "<br>".join(out) + "</div>") if out else ""
+
+
+def v_gt(v) -> bool:
+    return v is not None and v > 0
+
+
+def _ind_table(names: list, live: dict) -> str:
+    """One row per name: its trend and the readings behind it, from its own daily candles."""
+    rows = []
+    for r in names:
+        L = live[r["tk"]]
+        i = L.get("ind") or {}
+        if L.get("price") is None or not i:
+            rows.append(f"<tr><td><b>{r['tk']}</b> <span class='mu'>{html.escape(r['name'])}</span></td><td colspan='8' class='l mu'>price feed unavailable</td></tr>")
+            continue
+        rsi = i.get("rsi")
+        rows.append(
+            f"<tr><td><b>{r['tk']}</b> <span class='mu'>{html.escape(r['name'])}</span></td><td>{lt.fmt(i['price'])}</td>"
+            f"<td class='l'>{_trend_chip(i.get('key'))}</td><td>{_pct_html(i.get('vs50'))}</td><td>{_pct_html(i.get('vs200'))}</td>"
+            f"<td>{'—' if rsi is None else f'{rsi:.0f}'}</td><td>{_pct_html(i.get('r30'))}</td><td>{_pct_html(i.get('r90'))}</td>"
+            f"<td>{_pct_html(i.get('from_hi'))}</td></tr>")
+    return _table([("Name", ""), ("Price now", ""), ("Trend", "l"), ("Against its 50-day average", ""), ("Against its 200-day average", ""),
+                   ("RSI, 14 days", ""), ("Last 30 days", ""), ("Last 90 days", ""), ("From its highest close in a year", "")], rows)
+
+
+_METHOD = """
+**Buy 1** is the plan price: the close of {date}. **Buy 2** and **buy 3** are the dips that a price with this name's own
+volatility, and no trend, reaches in about two of three and one of three six-month periods. A calm name gets close buy
+levels and a wild one deep levels.
+
+**The stop** sits one step under buy 3, at the dip reached in about 15% of six-month periods. It sells everything and
+ends the plan for that name.
+
+**The sells** are a third at 1.5×, a third at 2× and the rest at 3× the plan price.
+
+**If price rises first**, an unfilled tranche goes in once the price has closed two days running above its 50-day or
+200-day average, or has made a first close above its highest close of the last 90 days.
+
+The levels stay fixed until the plan is frozen again. The prices, the indicators and the signals move every five minutes.
+"""
+
+
+def _method_rows(block: dict, order: list, labels: dict) -> str:
+    rows = []
+    for k in order:
+        v = (block.get("rows") or {}).get(k)
+        if not v:
+            continue
+        rows.append(f"<tr><td class='l'>{html.escape(labels.get(k, k))}</td><td>{_pct_html(v['med'])}</td>"
+                    f"<td>{_pct(v['p25'])} to {_pct(v['p75'])}</td><td>{v['up'] * 100:.0f}%</td><td>{v['half'] * 100:.0f}%</td><td>{v['dbl'] * 100:.0f}%</td></tr>")
+    return _table([("Way of entering", "l"), ("Median result after 12 months", ""), ("Middle half of results", ""), ("Ended in profit", ""),
+                   ("Lost half or more", ""), ("Doubled or more", "")], rows)
+
+
+def _history_block(ol: dict, names: list, live: dict, br: dict, cy: dict) -> None:
+    """What history says from a market like this: the entry methods side by side, each name's range and past
+    results, and Bitcoin's cycle clock against the two before it. Read from the frozen outlook; drawn only
+    when it is there."""
+    M = ol.get("methods") or {}
+    if not M or not ol.get("names"):
+        return
+    date = html.escape(str(ol.get("date_label") or ""))
+    under = (br["vs200"] < 0) if br.get("vs200") is not None else bool(ol.get("btc_under_200"))
+    now_k, other_k = ("under", "above") if under else ("above", "under")
+    word = {"under": "under", "above": "above"}
+    labels = M.get("labels") or {}
+    st.markdown("#### What history says from here")
+    st.caption(f"Past results, measured at the close of {date}. They describe what happened before from markets like this one. "
+               "They are not a forecast, and nobody can make one that holds.")
+    st.markdown(f"##### Six ways to enter, and what each returned 12 months later")
+    cu = (M.get("coins") or {}).get(now_k) or {}
+    bu = (M.get("btc") or {}).get(now_k) or {}
+    st.markdown(f"<div style='font-size:.9rem;opacity:.85;margin:2px 0 4px'>Bitcoin is <b>{word[now_k]}</b> its 200-day average now, so these two tables "
+                f"use only start days like that. <b>The {cu.get('names', 13)} coins on this page</b>, {cu.get('n', 0):,} start days:</div>", unsafe_allow_html=True)
+    st.markdown(_method_rows(cu, M.get("order") or [], labels), unsafe_allow_html=True)
+    st.markdown(f"<div style='font-size:.9rem;opacity:.85;margin:10px 0 4px'><b>Bitcoin itself</b>, {bu.get('n', 0):,} start days:</div>", unsafe_allow_html=True)
+    st.markdown(_method_rows(bu, M.get("btc_order") or [], labels), unsafe_allow_html=True)
+    yrs = cu.get("years") or {}
+    top = sorted(yrs, key=lambda y: -yrs[y])[:2]
+    st.caption("Every second day since each coin listed is a start day, followed for 12 months. Results are on the money set aside for the name: "
+               "money not yet spent counts at face value. Fees are left out. "
+               + (f"The start days come from about {M.get('spells')} separate stretches of Bitcoin under its average"
+                  + (f", most of them in {' and '.join(sorted(top))}" if under and top else "") + ". " if M.get("spells") else "")
+               + "Neighbouring days share most of their 12 months, so this is a handful of market episodes, not thousands of separate tests. "
+               "Only coins that still trade today are counted, which flatters every row. "
+               + (f"The plan's stop was reached within 12 months in {cu['stop'] * 100:.0f}% of these starts." if cu.get("stop") is not None else ""))
+    with st.expander(f"The same tables for the other kind of market: Bitcoin {word[other_k]} its 200-day average"):
+        co, bo = (M.get("coins") or {}).get(other_k) or {}, (M.get("btc") or {}).get(other_k) or {}
+        st.markdown(f"<div style='font-size:.9rem;opacity:.85;margin:2px 0 4px'><b>The coins</b>, {co.get('n', 0):,} start days:</div>", unsafe_allow_html=True)
+        st.markdown(_method_rows(co, M.get("order") or [], labels), unsafe_allow_html=True)
+        st.markdown(f"<div style='font-size:.9rem;opacity:.85;margin:10px 0 4px'><b>Bitcoin itself</b>, {bo.get('n', 0):,} start days:</div>", unsafe_allow_html=True)
+        st.markdown(_method_rows(bo, M.get("btc_order") or [], labels), unsafe_allow_html=True)
+
+    st.markdown("##### Each name: the range ahead and what followed before")
+    rows = []
+    for r in names:
+        n, L = (ol.get("names") or {}).get(r["tk"]), live[r["tk"]]
+        p = L.get("price")
+        if not n or p is None:
+            continue
+        yrs_ = float(n.get("years") or 0)
+        new = yrs_ < 2.5
+        weak = under if not r.get("stock") else bool(n.get("reg_now"))
+        hist = f"{yrs_:.1f} years" + (" · <b>too new</b>" if new else " · short" if yrs_ < 4 else "")
+        pair = lambda v, f: ("<span class='mu'>too new to say</span>" if new else
+                             f"{'<b>' if weak else ''}{f(v[1])}{'</b>' if weak else ''} <span class='mu'>·</span> {'' if weak else '<b>'}{f(v[0])}{'' if weak else '</b>'}")
+        share = lambda x: "—" if x is None else f"{x * 100:.0f}%"
+        med = lambda x: "—" if x is None else _pct(x)
+        rows.append(
+            f"<tr><td><b>{r['tk']}</b> <span class='mu'>{html.escape(r['name'])}</span></td><td class='l'>{hist}</td><td>{lt.fmt(p)}</td>"
+            f"<td>{_rng(p * n['b6'][0], p * n['b6'][1])}</td><td>{_rng(p * n['w6'][0], p * n['w6'][1])}</td><td>{_rng(p * n['b12'][0], p * n['b12'][1])}</td>"
+            f"<td>{pair([n['med_all'], n['med_reg']], med)}</td><td>{pair(n['t100'], share)}</td><td>{pair(n['k100'], share)}</td></tr>")
+    st.markdown(_table([("Name", ""), ("Price history", "l"), ("Price now", ""), ("Half of 6-month outcomes land between", ""), ("8 in 10 land between", ""),
+                        ("Half of 12-month outcomes land between", ""), ("12 months later, median: weak market · any day", ""),
+                        ("Doubled at some point within 12 months", ""), ("Still doubled at month 12", "")], rows), unsafe_allow_html=True)
+    st.caption("The ranges assume no trend at all: they are the spread this name's own volatility produces around the price now, so they say how far it can "
+               "travel, not which way. The last three columns are what actually followed: “weak market” counts only days when Bitcoin was under its "
+               "200-day average (for a stock: days when the stock itself was 25% or more under its high), “any day” counts every day. The one in bold "
+               "is the kind of market the name is in now. A name with under four years of prices has lived through one such market at most; under "
+               "two and a half years it is too new for these columns to mean anything. A stock that rose through most of its history (Nvidia and Broadcom "
+               "here) shows strong past results for that reason alone.")
+
+    prior = (ol.get("cycle") or {}).get("prior") or []
+    if prior:
+        st.markdown("##### Bitcoin's cycle clock against the two before it")
+        d0 = (ol.get("cycle") or {}).get("day")
+        rows = [f"<tr><td class='l'>{html.escape(c['label'])}</td><td>day {c['low_day']}</td><td>{_pct(c['low_dd'])}</td><td>{_pct(c['at'])}</td>"
+                f"<td>{_pct(c['off_low'])}</td><td>{_pct_html(c['f180'])}</td><td>{_pct_html(c['f365'])}</td></tr>" for c in prior]
+        if cy.get("low_day") is not None:
+            rows.append(f"<tr class='tot'><td class='l'>This cycle, now (day {cy['day']})</td><td>day {cy['low_day']} so far</td><td>{_pct(cy['low_from_top'])} so far</td>"
+                        f"<td>{_pct(cy['from_top'])}</td><td>{_pct(cy['off_low'])}</td><td class='mu'>not known</td><td class='mu'>not known</td></tr>")
+        st.markdown(_table([("Cycle", "l"), ("Its low came on", ""), ("Fall from the top at the low", ""), (f"On day {d0} it stood, from the top", ""),
+                            ("Above its low by then", ""), ("The 180 days after that", ""), ("The 365 days after that", "")], rows), unsafe_allow_html=True)
+        st.caption(f"Two earlier cycles are all there is, so this is a comparison and not a rule. Both had made their low before day {d0}. This cycle's "
+                   "lowest close so far came later and is shallower than either, and a lower one can still come.")
 
 
 _TABLE_CSS = """
@@ -450,22 +644,9 @@ def render(load_fear_greed=None, admin: bool = False) -> None:
     st.info("This page tracks a plan; it does not give advice. A signal says which zone of the plan the price is in "
             "(for example, under the last buy). It is not a forecast, and the choice of names and amounts is yours.", icon="ℹ️")
 
-    # ── market strip ──
-    btc_bars = _daily("BTCUSDT", 260)
-    br = lt.btc_read([b[3] for b in btc_bars], plan, now)
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Bitcoin", f"${br['price']:,.0f}" if br["price"] else "unavailable")
-    c2.metric("Bitcoin against its 200-day average",
-              (f"{_pct(br['vs200'])} · {'above' if br['vs200'] > 0 else 'below'}") if br["vs200"] is not None else "unavailable")
-    c3.metric("From the Oct 2025 top" + (f" · day {br['day']}" if br["day"] is not None else ""),
-              _pct(br["from_top"]) if br["from_top"] is not None else "unavailable")
-    fg = None
-    if load_fear_greed is not None:
-        try:
-            fg = load_fear_greed()
-        except Exception:
-            fg = None
-    c4.metric("Fear & Greed", f"{fg['value']} · {fg['label']}" if fg else "unavailable")
+    with st.expander("How the plan works: the method"):
+        st.markdown(_METHOD.format(date=pdl))
+    ol = lt.load_outlook()
 
     # ── real fills: private to the admin link unless LONGTERM_FILLS_PUBLIC=1 ──
     show_real = bool(admin) or os.environ.get("LONGTERM_FILLS_PUBLIC") == "1"
@@ -495,7 +676,46 @@ def render(load_fear_greed=None, admin: bool = False) -> None:
         events = lt.addup_events(hist, start)
         fresh = next((e for e in events if hist and e["ts"] == hist[-1][0]), None)
         live[r["tk"]] = {"price": price, "since": since, "events": events, "fresh": fresh, "marks": lt.landmarks(hist, price),
-                         "chart": hist + [full[-1]], "mech": lt.walk(r, since, weights0, events, addup0)}
+                         "chart": hist + [full[-1]], "mech": lt.walk(r, since, weights0, events, addup0),
+                         "ind": lt.indicators(hist, price, bool(r.get("stock")))}
+
+    # ── the market now: Bitcoin, the cycle clock, fear, and how many names are above their averages ──
+    st.markdown("#### The market now")
+    btc_bars = _daily("BTCUSDT", 1000)
+    br = lt.btc_read([b[3] for b in btc_bars], plan, now)
+    cy = lt.cycle_read(btc_bars, plan, now)
+    inds = {t: (live[t].get("ind") or {}) for t in tks}
+    have = [t for t in tks if inds[t].get("key")]
+    side = lambda v: "above" if v > 0 else "below"
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Bitcoin", f"${br['price']:,.0f}" if br["price"] else "unavailable")
+    c2.metric("Bitcoin against its 200-day average", (f"{_pct(br['vs200'])} · {side(br['vs200'])}") if br["vs200"] is not None else "unavailable")
+    c3.metric("Bitcoin against its 50-day average", (f"{_pct(br['vs50'])} · {side(br['vs50'])}") if br.get("vs50") is not None else "unavailable")
+    c4.metric("From the Oct 2025 top" + (f" · day {br['day']}" if br["day"] is not None else ""),
+              _pct(br["from_top"]) if br["from_top"] is not None else "unavailable")
+    fg = None
+    if load_fear_greed is not None:
+        try:
+            fg = load_fear_greed()
+        except Exception:
+            fg = None
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Fear & Greed", f"{fg['value']} · {fg['label']}" if fg else "unavailable")
+    c2.metric("Names above the 200-day", f"{sum(1 for t in have if v_gt(inds[t].get('vs200')))} of {len(have)}" if have else "unavailable")
+    c3.metric("Names above the 50-day", f"{sum(1 for t in have if v_gt(inds[t].get('vs50')))} of {len(have)}" if have else "unavailable")
+    c4.metric("Bitcoin's low since the top", (f"{_pct(cy['low_from_top'])} · day {cy['low_day']}") if cy.get("low_day") is not None else "unavailable",
+              delta=(f"now {_pct(cy['off_low'])} above it" if cy.get("off_low") is not None else None), delta_color="off")
+    st.markdown(_market_read(br, cy, inds, ol, fg), unsafe_allow_html=True)
+
+    st.markdown("#### Indicators: where each name stands")
+    st.markdown(_ind_table(names, live), unsafe_allow_html=True)
+    tleg = " &nbsp; ".join(f"{_trend_chip(k)} <span style='opacity:.75;font-size:.8rem'>{lt.TRENDS[k][3]}</span>" for k in lt.TREND_ORDER)
+    st.markdown(f"<div style='margin:8px 0 2px;line-height:2.1'>{tleg}</div>", unsafe_allow_html=True)
+    st.caption("Worked out from each name's own daily candles and refreshed with the prices. RSI runs from 0 to 100: under 30 the name has been sold "
+               "hard, above 70 bought hard. In a downtrend a low RSI can stay low for weeks, so it describes the selling and does not call its end. "
+               "Stocks count trading days (21 and 63 sessions for the 30 and 90 day columns).")
+
+    _history_block(ol, names, live, br, cy)
 
     st.markdown("#### The plan board")
     rows = []
@@ -544,9 +764,13 @@ def render(load_fear_greed=None, admin: bool = False) -> None:
     preset = a3.selectbox("Money per tranche", presets, index=presets.index(saved.get("preset")) if saved.get("preset") in presets else 0, key="lt_preset")
     w = lt.RUNG_PRESETS[preset]
     addup = st.toggle("If price goes up instead of dipping, add the lowest unfilled tranche once it holds above a landmark", value=addup0, key="lt_addup")
+    au = ol.get("addup") or {}
+    ce, cb = (au.get("coins") or {}).get("e200") or {}, (au.get("coins") or {}).get("base") or {}
+    se = (au.get("stocks") or {}).get("e200") or {}
     st.caption("Holds above = two daily closes in a row over the 50-day or 200-day average, or a first close over the highest close of the last 90 days. "
-               "In the past this did not help for the coins: six months after a first close back over the 200-day average their median result was −12%, "
-               "against −8% for any ordinary day. For Nvidia, Broadcom and Marvell it was somewhat better, on only 12 cases.")
+               + (f"In the past this did not help for the coins: six months after a first close back over the 200-day average their median result was "
+                  f"{_pct(ce['med6'])} ({ce['n6']} cases), against {_pct(cb['med6'])} for any ordinary day. " if ce.get("med6") is not None and cb.get("med6") is not None else "")
+               + (f"For Nvidia, Broadcom and Marvell it was somewhat better, on only {se['n6']} cases." if se.get("n6") else ""))
     ins = {t: pos[t]["in"] for t in picks if t in pos}
     banked = sum(realized.values())
     avail = float(total) + banked                  # finished holdings add their result to (or take it from) the money to share out
@@ -646,8 +870,13 @@ def render(load_fear_greed=None, admin: bool = False) -> None:
                                    [f"<tr><td class='l'>{_d(f.get('ts'))}</td><td class='l'><b>{f['tk']}</b></td><td class='l'>{f['side']}</td>"
                                     f"<td>{lt.fmt(f['price'])}</td><td>{_usd(f['usd'])}</td><td>{f['units']:,.6g}</td></tr>" for f in fills]),
                             unsafe_allow_html=True)
-                if st.button("Remove the last recorded fill", key="lt_fill_undo"):
+                u1, u2 = st.columns(2)
+                if u1.button("Remove the last recorded fill", key="lt_fill_undo"):
                     lt.save_fills(fills[:-1])
+                    st.rerun()
+                if u2.checkbox("Tick to confirm: clear every recorded fill", value=False, key="lt_fill_clear_ok") and \
+                        u2.button("Clear every recorded fill", key="lt_fill_clear"):
+                    lt.save_fills([])
                     st.rerun()
 
     # ── the research behind it ──
@@ -662,13 +891,17 @@ def render(load_fear_greed=None, admin: bool = False) -> None:
                    f"last rebuilt {datetime.fromtimestamp(float(wb_st['last_ok']), timezone.utc):%d %b %H:%M} UTC with prices to the close of "
                    f"{html.escape(str(wb_st.get('asof_label') or ''))}. Its buy levels restart from that close, so they differ from the fixed plan above.")
     else:
-        st.caption(f"Charts, odds, fundamentals, the plan builder and the method, as a snapshot from the close of {wbl}. Its buy levels start "
-                   "from that close, so they differ from the fixed plan above. The automatic daily rebuild replaces it after its first run.")
+        same = (plan.get("workbook_label") or "") == plan.get("plan_date_label")
+        st.caption(f"Charts, odds, fundamentals, the plan builder and the method, as a snapshot from the close of {wbl}"
+                   + (", the close the plan above is fixed at. The automatic daily rebuild replaces it after its first run; from then on its buy "
+                      "levels restart from each new close, while the plan above stays fixed." if same else
+                      ". Its buy levels start from that close, so they differ from the fixed plan above. The automatic daily rebuild replaces it "
+                      "after its first run."))
     if wb_st.get("error"):
         st.caption(f"The latest rebuild attempt did not finish ({html.escape(str(wb_st['error'])[:140])}); the copy shown is the last good one.")
     b1, b2 = st.columns([1, 3])
     try:
-        b1.download_button(f"⬇ Download the PDF ({wbl} snapshot)", _workbook_pdf(), file_name="Long-term-plan-workbook.pdf", mime="application/pdf", key="lt_pdf")
+        b1.download_button(f"⬇ Download the PDF ({html.escape(plan.get('pdf_label') or wbl)} snapshot)", _workbook_pdf(), file_name="Long-term-plan-workbook.pdf", mime="application/pdf", key="lt_pdf")
     except Exception:
         b1.caption("PDF not available")
     if b2.toggle("Show the full workbook here", value=False, key="lt_show_wb") and wb_html:

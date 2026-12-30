@@ -1,23 +1,26 @@
 """Long-term portfolio pack, local run (research only). The computation lives in longterm_build.py so the
 server can run the same build daily; this wrapper writes data.json, the standalone page, the shell-less copy
-for the published artifact, and prints the review tables."""
+for the published artifact, and prints the review tables.
+`--work DIR`: where data.json, raw/ and the pages go (default: this folder). Paths follow the checkout this file sits in."""
 import json
 import os
 import sys
 import time
 
 sys.stdout.reconfigure(encoding="utf-8")
-sys.path.insert(0, r"F:/Trading Indicator")
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.abspath(os.path.join(HERE, "..", "..")))
 import truststore
 truststore.inject_into_ssl()
 import longterm_build as lb
 
-OUT = r"F:/Trading Indicator/research_meta/portfolio_1114"
+OUT = os.path.abspath(sys.argv[sys.argv.index("--work") + 1]) if "--work" in sys.argv else HERE
+os.makedirs(OUT, exist_ok=True)
 PICKS = lb.PICKS
 out = lb.compute(OUT + "/raw", log=print)
 json.dump(out, open(OUT + "/data.json", "w", encoding="utf-8"))
-if os.path.exists(OUT + "/template.html"):          # the workbook page = the template with the data dropped in
-    _tpl = open(OUT + "/template.html", encoding="utf-8").read()
+if os.path.exists(HERE + "/template.html"):          # the workbook page = the template with the data dropped in
+    _tpl = open(HERE + "/template.html", encoding="utf-8").read()
     assert _tpl.count("/*DATA*/null") == 1
     _page = _tpl.replace("/*DATA*/null", json.dumps(out, separators=(",", ":")).replace("</", "<\\/"))
     open(OUT + "/portfolio_plan.html", "w", encoding="utf-8", newline="\n").write(_page)
